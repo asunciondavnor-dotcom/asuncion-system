@@ -324,7 +324,9 @@ BEGIN
  -- Review creates neither an official relationship proof nor an IAR permission.
  RETURN QUERY SELECT p_nlp_id,v_po.id,'Reviewed'::text;
 END $function$;
+GRANT CREATE ON SCHEMA psms_aoq_api TO psms_aoq_approval_owner;
 ALTER FUNCTION psms_aoq_api.mark_pr_po_reviewed_roles_v1(bigint,jsonb,jsonb,text,text,boolean) OWNER TO psms_aoq_approval_owner;
+REVOKE CREATE ON SCHEMA psms_aoq_api FROM psms_aoq_approval_owner;
 REVOKE ALL ON FUNCTION psms_aoq_api.mark_pr_po_reviewed_roles_v1(bigint,jsonb,jsonb,text,text,boolean) FROM PUBLIC,anon,authenticated,service_role,psms_vercel_backend;
 GRANT EXECUTE ON FUNCTION psms_aoq_api.mark_pr_po_reviewed_roles_v1(bigint,jsonb,jsonb,text,text,boolean) TO psms_vercel_backend;
 
