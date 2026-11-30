@@ -23,7 +23,7 @@
           <option value="{{p.id}}" data-source-url="{{url_for('ppmp_source_api',id=p.id)}}" data-search="{{p.search_terms}} {{p.office}}">{{p.no}} · {{(p.item_preview or '')|truncate(55)}} · {{(p.office or '')|truncate(30)}} · {{p.total|money}}</option>
           {% endfor %}
         </select>
-        <button class="btn primary" type="submit" {{'disabled' if not ppmps}}>{{icon('document')}} Generate APP</button>
+        <button class="btn primary" type="submit" {{'disabled' if not ppmps or not can_prepare}}>{{icon('document')}} Generate APP</button>
       </div>
       <div class="app-source-preview">
         {{aoq_icon('info')}}<div class="source-preview source-preview-detailed" id="appSource" aria-live="polite">Select a PPMP to view the exact saved source data.</div>

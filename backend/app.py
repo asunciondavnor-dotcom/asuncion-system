@@ -356,6 +356,42 @@ def is_admin():
     return current_role().lower() == 'admin'
 
 
+WORKFLOW_PERMISSIONS = {
+    'ppmp': 'Approve PPMP',
+    'app': 'Approve APP',
+    'pr': 'Approve PR',
+    'aoq': 'Approve AOQ',
+    'po': 'Approve PO',
+    'verification': 'Approve PR–PO verification',
+    'iar_accept': 'Confirm IAR acceptance',
+}
+
+
+def staff_permissions():
+    if not hasattr(g, 'staff_workflow_permissions'):
+        g.staff_workflow_permissions = {
+            row['permission'] for row in q(
+                'select permission from psms_workflow.staff_permissions where user_id=?',
+                (session['user_id'],))
+        }
+    return g.staff_workflow_permissions
+
+
+def can_authorize(permission):
+    return is_admin() or (current_role() == 'Staff' and permission in staff_permissions())
+
+
+def require_authority(permission):
+    if not can_authorize(permission):
+        abort(403, description='Your account is not assigned this workflow approval.')
+
+
+@app.context_processor
+def workflow_access():
+    return dict(can_authorize=can_authorize, can_prepare=current_role() in ('Admin', 'Staff'),
+                can_confirm_source=current_role() in ('Admin', 'Inspector'))
+
+
 def home_endpoint():
     if is_admin():
         return 'dashboard'
@@ -1510,7 +1546,7 @@ def render_review_page(*, active, title, document_type, document_no, status,
                        approve_label='', approval_effect='', back_url=None,
                        print_url=None, can_approve=False, review_url=None,
                        review_label='', review_effect='', can_review=False, pricing_diagnostics=None,
-                       item_comparison=None, receiving_items=None, approval_details=None):
+                       item_comparison=None, receiving_items=None, approval_details=None, inspection=None):
     return render_template(
         'document_review.html', active=active, title=title,
         document_type=document_type, document_no=document_no,
@@ -1525,6 +1561,7 @@ def render_review_page(*, active, title, document_type, document_no, status,
         pricing_diagnostics=pricing_diagnostics,
         item_comparison=item_comparison,
         receiving_items=receiving_items or [],
+        inspection=inspection,
         approval_details=approval_details or [],
     )
 
@@ -2321,6 +2358,10 @@ def ensure():
     session['role'] = account['role']
     session['username'] = account['username']
     g.psms_account = account
+    if request.method == 'POST' and account['role'] == 'Inspector':
+        workspace = request.path.split('/', 2)[1]
+        if workspace in ('ppmp', 'app', 'pr', 'aoq', 'po', 'nlp') and request.endpoint != 'ppmp_intake_review':
+            abort(403, description='Inspectors can view procurement documents and confirm source items.')
     return None
 
 revised_workflow_preview.register(app, globals())
@@ -2896,8 +2937,8 @@ def ppmp_review(id):
         'Verify all stored PPMP fields, specifications, schedules, funding information, supporting documents, and amounts.'
     )]
     status = str(d.get('status') or 'Draft')
-    can_review = status == 'Draft'
-    can_approve = status == 'Reviewed'
+    can_review = status == 'Draft' and current_role() in ('Admin', 'Staff')
+    can_approve = status == 'Reviewed' and can_authorize('ppmp')
     return render_review_page(
         active='ppmp', title=f'Review PPMP {d["no"]}', document_type='Project Procurement Management Plan',
         document_no=d['no'], status=status, created_at=d.get('created_at'),
@@ -2963,6 +3004,7 @@ def ppmp_mark_reviewed(id):
 
 @app.route('/ppmp/<int:id>/approve', methods=['POST'])
 def ppmp_approve(id):
+    require_authority('ppmp')
     row = q('select * from ppmp where id=?', (id,), one=True)
     if not row:
         flash('PPMP record not found.')
@@ -3298,11 +3340,12 @@ def app_review(id):
         approve_label=f'Approve APP {d["no"]}',
         approval_effect='Approval finalizes this APP and makes its planning record officially approved.',
         back_url=url_for('app_plan'), print_url=url_for('app_print', id=id),
-        can_approve=d.get('status') == 'For Review' and session.get('role') == 'Admin',
+        can_approve=d.get('status') == 'For Review' and can_authorize('app'),
     )
 
 @app.route('/app/<int:id>/approve', methods=['POST'])
 def app_approve(id):
+    require_authority('app')
     row=q('select * from app_plan where id=?',(id,),one=True)
     if not row:
         flash('APP record not found.')
@@ -3404,11 +3447,12 @@ def pr_review(id):
         approve_url=url_for('pr_approve', id=id), approve_label=f'Approve PR {d["no"]}',
         approval_effect='Approval locks this PR as the original requirement for later PR–PO Review. AOQ upload and approval remain independent.',
         back_url=url_for('pr'), print_url=url_for('pr_print', id=id),
-        can_approve=d.get('status') == 'For Review' and session.get('role') == 'Admin',
+        can_approve=d.get('status') == 'For Review' and can_authorize('pr'),
     )
 
 @app.route('/pr/<int:id>/approve', methods=['POST'])
 def pr_approve(id):
+    require_authority('pr')
     if revised_procurement.enabled(globals()):
         return revised_procurement.approve_pr(globals(),id)
     row = q('select * from pr where id=?', (id,), one=True)
@@ -3581,6 +3625,7 @@ def aoq_source_file(id):
 
 @app.route('/aoq/<int:id>/approve', methods=['POST'])
 def aoq_approve(id):
+    require_authority('aoq')
     if revised_procurement.enabled(globals()):
         return revised_procurement.approve_aoq(globals(),id)
     abort(409, description='The replacement procurement workflow is not active. Legacy approval is retired.')
@@ -3616,7 +3661,7 @@ def po():
         selected_po=dict(row);review_items=parse_items(selected_po.get('items'))
         matches = revised_procurement.approved_pr_item_map(globals(), selected_po, review_items)
         original_references = {position: original_item_reference(item) for position, item in matches.items()}
-        can_approve=(selected_po.get('status')=='For Review' and revised_procurement.enabled(globals())
+        can_approve=(selected_po.get('status')=='For Review' and can_authorize('po') and revised_procurement.enabled(globals())
                      and revised_procurement.final_contract_ready(globals()))
     elif request.args.get('aoq_id'):
         aoq_id=revised_procurement.identifier(request.args['aoq_id'])
@@ -3632,6 +3677,7 @@ def po_review(id):
 
 @app.route('/po/<int:id>/approve', methods=['POST'])
 def po_approve(id):
+    require_authority('po')
     if revised_procurement.enabled(globals()):
         return revised_procurement.approve_po(globals(),id)
     abort(409, description='The replacement procurement workflow is not active. Legacy approval is retired.')
@@ -3730,16 +3776,21 @@ def nlp_review(id):
 
 @app.route('/nlp/<int:id>/approve', methods=['POST'])
 def nlp_approve(id):
+    if request.form.get('review_action') == 'recalculate':
+        require_authority('verification')
     row = q('''select n.*, p.no po_no from nlp n
                join po p on p.id=n.po_id where n.id=?''', (id,), one=True)
     if not row:
         flash('NLP result not found.')
         return redirect(url_for('nlp'))
     if row.get('workflow_version') == 2:
+        if request.form.get('review_action') == 'approve':
+            require_authority('verification')
         if not revised_procurement.enabled(globals()):
             abort(409,description='The authorized relationship-review workflow is unavailable.')
         return revised_procurement.staged_verification(globals(),dict(row))
     if row.get('workflow_version') == 1:
+        require_authority('verification')
         if not revised_procurement.enabled(globals()):
             abort(409,description='The revised workflow is currently disabled.')
         return revised_procurement.approve_verification(globals(),dict(row))
@@ -3819,8 +3870,11 @@ def nlp_prediction_preview():
 @app.route('/iar', methods=['GET','POST'])
 def iar():
     if request.method=='POST':
+        if current_role() not in ('Admin', 'Staff'):
+            abort(403, description='Staff opens the IAR before inspection.')
         return procurement_creation.create_iar(globals(), request.form.get('po_id'))
-    rows=paged_q(f'''select i.*, p.no po_no, p.supplier, n.no nlp_no, aq.no aoq_no, r.no pr_no
+    rows=paged_q(f'''select i.*, p.no po_no, p.supplier, n.no nlp_no, aq.no aoq_no, r.no pr_no,
+                           exists(select 1 from psms_workflow.iar_inspections s where s.iar_id=i.id) inspected
               from iar i
               left join po p on p.id=i.po_id
               left join nlp n on n.id=(select n2.id from nlp n2 where n2.po_id=p.id and n2.status='Approved' order by n2.id desc limit 1)
@@ -3867,10 +3921,11 @@ def iar_review(id):
         return redirect(url_for('iar'))
     d = dict(row)
     iar_items = parse_items(d.get('items'))
+    inspection = saved_iar_inspection(id) if d['status'] != 'Approved' else None
     receiving_items=[];receiving_ready=d.get('status')=='For Review' and d.get('po_status')=='Approved' and revised_procurement.enabled(globals());receiving_error=''
     if d.get('status')=='For Review' and not receiving_ready:
         receiving_error='The source PO must remain approved and the authorized receiving workflow must be active.'
-    if receiving_ready:
+    if receiving_ready and not inspection:
         import iar_receiving
         try:receiving_items=iar_receiving.prepare(iar_items,parse_items(d.get('po_items')))
         except ValueError as error:receiving_ready=False;receiving_error=str(error)
@@ -3895,18 +3950,27 @@ def iar_review(id):
             review_section('IAR Delivery / Acceptance Items', iar_items, d['no'],
                            'Verify every delivered item and quantity before accepting the IAR.'),
         ],
-        approve_url=url_for('iar_approve', id=id), approve_label=f'Approve IAR {d["no"]}',
-        approval_effect='Approval records the inspection findings and posts only accepted quantities to Inventory.',
+        approve_url=url_for('iar_approve', id=id),
+        approve_label='Confirm acceptance' if inspection else 'Confirm inspection',
+        approval_effect=('Acceptance completes the IAR and posts accepted quantities to Inventory.' if inspection
+                         else 'Confirm the quantities and findings. A different authorized user confirms acceptance.'),
         back_url=url_for('iar'), print_url=url_for('iar_print', id=id),
-        can_approve=receiving_ready and session.get('role') in ('Admin', 'Inspector'),
+        can_approve=receiving_ready and (
+            can_authorize('iar_accept') and inspection['inspector_id'] != session.get('user_id')
+            if inspection else current_role() in ('Admin', 'Inspector')),
         text_blocks=[{'title':'Receiving unavailable','content':receiving_error}] if receiving_error else [],
-        receiving_items=receiving_items,
+        receiving_items=receiving_items, inspection=inspection,
     )
 
 def confirmed_receiving_items(items,form,po_items=None):
     """Explicit source-bound inspection; received_qty means accepted quantity."""
     import iar_receiving
     return iar_receiving.confirm(items,form,po_items)
+
+
+def saved_iar_inspection(record_id):
+    return q('''select revision::text, display_items, inspector_id, inspector_name, inspected_at
+                from psms_workflow.iar_inspections where iar_id=?''', (record_id,), one=True)
 
 
 def workflow_error(error, review, record_id=None):
@@ -3934,6 +3998,18 @@ def workflow_error(error, review, record_id=None):
 def iar_approve(id):
     from hashlib import sha256
 
+    action = request.form.get('receiving_action')
+    revision = request.form.get('inspection_revision')
+    if action == 'accept':
+        require_authority('iar_accept')
+        if not revision or not re.fullmatch(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', revision):
+            abort(400, description='Reopen the saved inspection before confirming acceptance.')
+    elif action == 'inspect':
+        if current_role() not in ('Admin', 'Inspector'):
+            abort(403, description='An Inspector or Administrator must confirm the inspection.')
+        revision = None
+    else:
+        abort(400, description='Reopen the IAR and choose its current receiving action.')
     guard = require_review_confirmation('iar_review', id)
     if guard:
         return guard
@@ -3943,7 +4019,7 @@ def iar_approve(id):
                join po p on p.id=i.po_id where i.id=?''', (id,), one=True)
     if not row:
         abort(404)
-    if row['status'] == 'Approved':
+    if action == 'accept' or row['status'] == 'Approved':
         inspection = None
         hashes = (None, None)
     else:
@@ -3962,11 +4038,16 @@ def iar_approve(id):
         hashes = tuple(sha256(row[key].encode('utf-8')).hexdigest() for key in ('items', 'po_items'))
     try:
         with durable_ocr.transaction(globals()) as (con, _):
-            result = con.execute('select * from psms_workflow.approve_iar(?, ?, ?, ?::jsonb)',
-                                 (id, *hashes, json.dumps(inspection))).fetchone()
+            result = con.execute('select * from psms_workflow.process_iar_roles_v1(?, ?, ?, ?::jsonb, ?, ?::uuid)',
+                                 (id, *hashes, json.dumps(inspection), action == 'accept', revision)).fetchone()
     except Exception as error:
         return workflow_error(error, 'iar_review', id)
-    flash('Inspection approved and accepted stock posted.' if result['changed'] else 'IAR is already approved.')
+    if not result['changed']:
+        flash('IAR is already approved.')
+    elif action == 'accept':
+        flash('Acceptance confirmed and accepted stock posted.')
+    else:
+        flash('Inspection confirmed. Awaiting acceptance by a different authorized user.')
     return redirect(url_for('iar_review', id=id))
 
 
@@ -4198,6 +4279,8 @@ def report_export(report_type):
             ['Item Code','Item','Description','Category','Available Quantity','Unit','Unit Cost','Source PO','Status'],
             [[r['item_code'],r['item'],r['description'],r['category'],r['qty'],r['unit'],r['unit_cost'],r['source_po'],r['status']] for r in rows])
     if report_type == 'audit':
+        if not is_admin():
+            abort(403)
         rows = q('select a.dt,a."user" as "user",a.action,a.module,a.ref,a.details from audit_trail a order by a.id desc')
         return _csv_response('audit_trail_report.csv',
             ['Date/Time','User','Action','Module','Reference','Details'],
@@ -4315,9 +4398,11 @@ def users():
     if request.method == 'POST':
         action = request.form.get('action') or 'create'
         allowed = {'create': {'username','password','role','email'},
-                   'reset_password': {'user_id','password'}, 'deactivate': {'user_id','reason'}}
+                   'reset_password': {'user_id','password'}, 'deactivate': {'user_id','reason'},
+                   'workflow_permissions': {'user_id','permission'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
-                or request.files or any(len(request.form.getlist(key)) != 1 for key in request.form)):
+                or request.files or any(len(request.form.getlist(key)) != 1
+                    for key in request.form if key != 'permission' or action != 'workflow_permissions')):
             abort(400, description='Submit only the fields for the selected account operation.')
         if action == 'create':
             username = (request.form.get('username') or '').strip()
@@ -4353,6 +4438,20 @@ def users():
                 flash(f'User {username} created.')
                 if account_otp.enabled():
                     flash('Account is inactive pending Gmail activation. The employee requests an activation code and creates their own password.','info')
+        elif action == 'workflow_permissions':
+            target = request.form.get('user_id', '')
+            permissions = request.form.getlist('permission')
+            if (not re.fullmatch(r'[1-9][0-9]{0,17}', target)
+                    or not set(permissions) <= WORKFLOW_PERMISSIONS.keys()
+                    or len(permissions) != len(set(permissions))):
+                abort(400, description='Choose valid workflow permissions for one Staff account.')
+            try:
+                with durable_ocr.transaction(globals()) as (con, _):
+                    con.execute('select psms_workflow.set_staff_permissions_v1(?, ?::text[])',
+                                (int(target), permissions))
+            except Exception as error:
+                return workflow_error(error, 'users')
+            flash('Workflow permissions updated.')
         elif action == 'deactivate':
             target = request.form.get('user_id','')
             if not re.fullmatch(r'[1-9][0-9]{0,17}',target):
@@ -4419,7 +4518,12 @@ def users():
         try:
             recovery_accounts=(account_otp.state if account_otp.enabled() else account_recovery.state)(globals(),[row['id'] for row in rows]);recovery_ready=True
         except Exception:app.logger.warning('Employee recovery metadata unavailable; normal user management preserved')
+    grants = {}
+    for grant in q('select user_id, permission from psms_workflow.staff_permissions where user_id=any(?::bigint[])',
+                   ([row['id'] for row in rows],)):
+        grants.setdefault(grant['user_id'], set()).add(grant['permission'])
     response=app.make_response(render_template('users.html', active='users', rows=rows, title='User Accounts & Roles',
+                           workflow_permissions=WORKFLOW_PERMISSIONS, workflow_grants=grants,
                            recovery_accounts=recovery_accounts,recovery_ready=recovery_ready,user_filters=filters,user_count=total))
     response.headers['Cache-Control']='private, no-store'
     return response
@@ -4427,6 +4531,9 @@ def users():
 
 @app.route('/audit')
 def audit():
+    guard = require_admin_access()
+    if guard:
+        return guard
     rows = paged_q('select * from audit_trail order by id desc')
     return render_template('audit.html', active='audit', rows=rows, title='Audit Log')
 

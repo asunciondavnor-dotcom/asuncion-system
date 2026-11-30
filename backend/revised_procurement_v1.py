@@ -41,7 +41,7 @@ REQUIRED_ROUTINES = dict(RPC, lock_po_for_workflow_v2=('bigint','text'),
 
 # Additive NLP-only capability; do not change AOQ/PO activation.
 REVIEW_STAGE_RPC={
- 'mark_pr_po_reviewed_v3':('bigint','jsonb','jsonb','text','text','boolean'),
+ 'mark_pr_po_reviewed_roles_v1':('bigint','jsonb','jsonb','text','text','boolean'),
  'approve_reviewed_pr_po_v3':('bigint','boolean')}
 RPC.update(REVIEW_STAGE_RPC)
 
@@ -54,7 +54,7 @@ TOLERANCE_ROUTINES={
  'approve_tolerated_pr_po_v4':('bigint','jsonb','jsonb','text','text','boolean')}
 TOLERANCE_ROUTINE_MD5={
  'require_ten_percent_review_v4':'dcba10fecc06cb13c3dc85d887d7c0b1',
- 'approve_tolerated_pr_po_v4':'f2c750de246964af449df4e9ebbe6e1f',
+ 'approve_tolerated_pr_po_v4':'faf7042f18143cdf23b01d3774b30e2b',
  'approve_reviewed_pr_po_v4':'5eef2d7b2e84d32e1ae1a4630cf70057',
  'lock_po_for_workflow_v4':'cebda6b491a15e82be49b821eb7a8f71'}
 RPC['approve_reviewed_pr_po_v4']=TOLERANCE_ROUTINES['approve_reviewed_pr_po_v4']
@@ -263,7 +263,7 @@ def rpc(api,name,values):
                 raise RuntimeError('Operation receipt identifier invalid')
             if name.startswith('approve_') and (receipt[key]!=values[0] or receipt.get('new_status')!='Approved'):
                 raise RuntimeError('Operation approval receipt invalid')
-            if name=='mark_pr_po_reviewed_v3' and (receipt[key]!=values[0] or receipt.get('new_status')!='Reviewed'):
+            if name=='mark_pr_po_reviewed_roles_v1' and (receipt[key]!=values[0] or receipt.get('new_status')!='Reviewed'):
                 raise RuntimeError('Operation review receipt invalid')
             if name=='refresh_pr_po_comparison_v4' and (receipt[key]!=values[0] or receipt.get('new_status')!='For Review'):
                 raise RuntimeError('Operation refresh receipt invalid')
@@ -393,7 +393,7 @@ def review_stage_contract_ready(api):
     """Fail closed until both additive review operations match reviewed SQL."""
     if api_schema()!='psms_aoq_api':return False
     if not replacement_contract_ready(api,relationship_review=True):return False
-    pins={'mark_pr_po_reviewed_v3':'54a45ecdd82de1bca36f8c4884776fac',
+    pins={'mark_pr_po_reviewed_roles_v1':'92f5e2ff2383d86439d15dc7bf54fec6',
           'approve_reviewed_pr_po_v3':'938c2a551d0fefd827e52752b0d91cb2'}
     con=None
     try:
@@ -577,7 +577,7 @@ def staged_verification(api,row):
     if action!='recalculate' and not review_stage_contract_ready(api):abort(409,description='The persisted PR-PO review-stage SQL contract is unavailable.')
     if request.form.get('review_confirm')!='yes':abort(400,description='Explicit source review confirmation is required.')
     pr,po=source_pair(api,row['pr_id'],row['po_id'])
-    if not relationship_review_allowed(api,po):abort(403,description='Relationship review is unavailable for this account or policy.')
+    if not relationship_review_allowed(api,po,staging=action=='review'):abort(403,description='Relationship review is unavailable for this account or policy.')
     if action=='recalculate':
         if not refresh_contract_ready(api):abort(409,description='The reviewed source-comparison refresh contract is unavailable.')
         current=refresh_current_comparison(api,row,pr,po)
@@ -599,7 +599,7 @@ def staged_verification(api,row):
         reference=request.form.get('evidence_reference','').strip()
         if not 10<=len(reason)<=2000 or not 3<=len(reference)<=500:
             abort(422,description='Provide a documented review reason and supporting source reference.')
-        receipt=rpc(api,'mark_pr_po_reviewed_v3',(row['id'],json.dumps(mapping),json.dumps(saved),reason,reference,True))
+        receipt=rpc(api,'mark_pr_po_reviewed_roles_v1',(row['id'],json.dumps(mapping),json.dumps(saved),reason,reference,True))
         status='Reviewed'
     else:
         if request.form.get('final_confirm')!='yes':abort(400,description='Explicit final approval confirmation is required.')
@@ -769,11 +769,13 @@ def nlp_page(api):
             (r.get('pr_items_hash')!=evidence.fingerprint(r.get('pr_items')) or
              r.get('po_items_hash')!=evidence.fingerprint(r.get('po_items'))))) for r in rows})
 
-def relationship_review_allowed(api,po):
+def relationship_review_allowed(api,po,*,staging=False):
     """Display existing SQL-authorized review actions; SQL remains authoritative."""
     account=getattr(g,'psms_account',None) if has_request_context() else None
     if (not account or account.get('status')!='Active'
-            or account.get('role') not in ('Admin','Staff','Inspector')):return False
+            or account.get('role') not in ('Admin','Staff')):return False
+    if not staging and not api['can_authorize']('verification'):
+        return False
     con=None
     try:
         con=api['conn']()
@@ -797,8 +799,7 @@ def relationship_review_allowed(api,po):
     # Historical approved-PR links retain the existing reviewer-role rule.
     if po.get('legacy_pr_id') is not None:return True
     authority=policy.get('link_authority')
-    return (authority=='ADMIN_DOCUMENTED' and account['role']=='Admin'
-            or authority=='EXISTING_REVIEWERS_DOCUMENTED')
+    return authority in ('ADMIN_DOCUMENTED','EXISTING_REVIEWERS_DOCUMENTED')
 
 
 def discrepancy_incidence(saved):
@@ -1164,7 +1165,8 @@ def verification_context(api,row):
     return dict(row=row,pr=pr,po=po,
         pr_items=pr_items,po_items=po_items,comparison=technical,
         details=details,saved_comparison=saved_comparison,stale=stale,review_evidence_current=review_evidence_current,
-        can_review_relationship=relationship_review_allowed(api,po),score_ready=(row.get('result') in ('Acceptable','Needs Review')),
+        can_review_relationship=relationship_review_allowed(api,po,staging=row.get('status')=='For Review'),
+        score_ready=(row.get('result') in ('Acceptable','Needs Review')),
         tolerance_ready=tolerance_ready,tolerance_eligible=tolerance_eligible,approval_available=approval_available,
         refresh_available=refresh_available,
         review_stage_ready=review_stage_contract_ready(api),source_evidence_current=evidence_current,
@@ -1300,6 +1302,8 @@ def tolerance_approval_current(row,current):
 
 
 def approve_verification(api,row):
+    if row.get('workflow_version') != 2 and not api['is_admin']():
+        abort(403,description='Historical verification approval is restricted to Administrators.')
     if request.form.get('review_confirm')!='yes' or request.form.get('final_confirm')!='yes':
         abort(400,description='Explicit review and relationship confirmation are required.')
     pr,po=source_pair(api,row['pr_id'],row['po_id'])
@@ -1510,5 +1514,5 @@ FINAL_ROUTINE_MD5={
  'approve_po_before_verification_v3':'c267a3f3e0cd74cf76663546402d2c1f',
  'save_approved_pr_po_verification_v2':'52ad5a0db477be37f94b0517236cd68e',
  'save_approved_pr_po_verification_v3':'3c7203e69e3203e0ca90f198c403e5ab',
- 'review_approved_pr_po_verification_v2':'1ffa25321ca839f203d061983ce25843',
+ 'review_approved_pr_po_verification_v2':'750e435f4c49651164bc2010fc14ba85',
  'save_selected_aoq_independent_v2':'d0b92df38409db6b832b088e7b0b81e1'}

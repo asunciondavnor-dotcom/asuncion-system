@@ -17,7 +17,7 @@
 } %}
 {% macro item_status(item) -%}
   {%- if item.confidence.get('_item_approval') or item.converted -%}Official Item Record
-  {%- elif item.confidence.get('_intake_verified') -%}Awaiting Approval
+  {%- elif item.confidence.get('_intake_verified') -%}Awaiting confirmation
   {%- else -%}For Review{%- endif -%}
 {%- endmacro %}
 {% block content %}
@@ -35,7 +35,7 @@
     </form>
     {% endif %}
     <div class="actions">
-      <button type="button" class="btn primary" data-item-dialog="upload-item-file" aria-haspopup="dialog">{{icon('upload')}} Upload document</button>
+      {% if can_prepare %}<button type="button" class="btn primary" data-item-dialog="upload-item-file" aria-haspopup="dialog">{{icon('upload')}} Upload document</button>{% endif %}
       <a class="btn" href="{{url_for('ppmp_dataset')}}">{{icon('box')}} Inventory Item Source</a>
     </div>
   </div>
@@ -55,9 +55,9 @@
 {% if source %}{% set extraction=source.extraction or {} %}
 <section class="card document-workspace"><div class="toolbar"><div><span class="badge info">DOCUMENT SAVED</span><h3>{{source.filename}}</h3><p class="muted">Source {{source.id}} · Uploaded {{source.created_at|philippine_time}}</p></div><div class="actions"><a class="btn" href="{{url_for('ppmp_intake_source',sid=source.id)}}">{{icon('download')}} Download original</a><a class="btn" href="{{url_for('document_history_detail',sid=source.id)}}">{{icon('history')}} Upload history</a></div></div>
 <p class="notice" data-live-status="extraction" role="status">{% if run and run.status=='PROCESSING' %}Reading items from the file.{% elif run and run.status=='FAILED' %}We could not read the file. You can still open the original and view any saved corrections.{% elif has_cleared_items %}Pending items from this upload were cleared.{% elif summary.total==0 %}No items were found. Open the original file and add the missing items for review.{% elif run and run.status=='INCOMPLETE' %}Some details may be missing. Compare the items with the original file.{% else %}Items are ready to review. Check them against the original file and send them for approval.{% endif %}</p>
-<div class="actions"><form method="post" action="{{url_for('ppmp_intake_reprocess',sid=source.id)}}" data-document-processing{% if config.get('RENDER_MODEL_PREPARATION') %} data-model-preparation="{{url_for('inference_preparation',kind='semantic')}}"{% endif %} data-confirm="Read the original file again? Saved corrections and official records will be kept."><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn" type="submit" {{'disabled' if run and run.status=='PROCESSING'}}>{{icon('refresh')}} Read file again</button><p class="notice" data-processing-message hidden role="status"></p></form>
+{% if can_prepare and source.owner_id==session.get('user_id') %}<div class="actions"><form method="post" action="{{url_for('ppmp_intake_reprocess',sid=source.id)}}" data-document-processing{% if config.get('RENDER_MODEL_PREPARATION') %} data-model-preparation="{{url_for('inference_preparation',kind='semantic')}}"{% endif %} data-confirm="Read the original file again? Saved corrections and official records will be kept."><input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn" type="submit" {{'disabled' if run and run.status=='PROCESSING'}}>{{icon('refresh')}} Read file again</button><p class="notice" data-processing-message hidden role="status"></p></form>
 {% if can_clear %}<form method="post" action="{{url_for('ppmp_intake_review',sid=source.id)}}" data-confirm="Clear all pending items from this upload? The original file and approved items will stay available.">
-<input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn" name="action" value="clear_pending" type="submit">{{icon('refresh')}} Clear pending items</button></form>{% endif %}</div>
+<input type="hidden" name="csrf_token" value="{{csrf_token()}}"><button class="btn" name="action" value="clear_pending" type="submit">{{icon('refresh')}} Clear pending items</button></form>{% endif %}</div>{% endif %}
 <div class="document-summary" aria-label="Extracted item counts">{% for key,label in [('total','Total items'),('dbm','DBM'),('non_dbm','NON-DBM'),('lib','LIB'),('unclassified','Awaiting Category')] %}<div><span>{{label}}</span><strong data-live-count="{{key}}">{{summary[key]}}</strong></div>{% endfor %}</div>
 <nav class="document-tabs" aria-label="Item categories">{% for value,label,count in [('ALL','All Items',summary.total),('DBM','DBM',summary.dbm),('NON-DBM','NON-DBM',summary.non_dbm),('LIB','LIB',summary.lib),('UNASSIGNED','Awaiting Category',summary.unclassified)] %}<a class="{{'active' if selected==value}}" href="{{workspace_url(category=value,page=1)}}" {% if selected==value %}aria-current="page"{% endif %}>{{label}} <span>{{count}}</span></a>{% endfor %}</nav>
 <form method="get" class="document-filters record-filter-controls" data-auto-filters data-record-navigation><input type="hidden" name="_nav" value="{{navigation_token()}}"><input type="hidden" name="category" value="{{selected}}">{% if sheets %}<label>Excel sheet<select name="sheet"><option value="">All sheets</option>{% for sheet in sheets %}<option value="{{sheet}}" {{'selected' if selected_sheet==sheet}}>{{sheet}}</option>{% endfor %}</select></label>{% endif %}<label>Find an item<span class="record-filter-search-field">{{aoq_icon('search')}}<input type="search" name="q" value="{{search}}" maxlength="160" placeholder="Description, original ID or filename"></span></label><label>Sort<select name="sort">{% for value,label in [('source','Order in the file'),('name','Description A–Z'),('name_desc','Description Z–A'),('status','Status'),('newest','Newest first')] %}<option value="{{value}}" {{'selected' if sort==value}}>{{label}}</option>{% endfor %}</select></label><button class="btn" type="submit" data-auto-filter-submit>Apply filters</button><a class="btn record-filter-clear" href="{{workspace_url(category='ALL',sheet='',q='',sort='source',page=1)}}">{{icon('refresh')}} Clear filters</a>{% for key,value in request.args.items() if key.startswith('h_') %}<input type="hidden" name="{{key}}" value="{{value}}">{% endfor %}</form>
@@ -76,11 +76,11 @@
   <td class="numeric">{{item.fields.get('Estimated Budget Allocation (Php)','')|money if item.fields.get('Estimated Budget Allocation (Php)','')!='' else 'Not found'}}</td>
   <td>{{item.ppmp_category if approved or item.converted else 'Awaiting Category'}}</td>
   <td><span class="badge {{'ok' if approved else 'warn' if verified else 'info'}}">{{item_status(item)}}</span></td>
-  <td><button type="button" class="btn small {{'primary' if verified and not approved and session.get('role')=='Admin' else ''}}"
+  <td><button type="button" class="btn small {{'primary' if verified and not approved and can_confirm_source else ''}}"
               data-item-dialog="edit-{{item.id}}" aria-haspopup="dialog"
-              aria-label="{{'Review approval for' if verified and not approved and session.get('role')=='Admin' else 'Review'}} {{title}}">
-       {{icon('check' if verified and not approved and session.get('role') == 'Admin' else 'document' if approved or verified else 'edit')}}
-       {{'Review approval' if verified and not approved and session.get('role')=='Admin' else 'View' if approved or verified else 'Review'}}
+              aria-label="{{'Review confirmation for' if verified and not approved and can_confirm_source else 'Review'}} {{title}}">
+       {{icon('check' if verified and not approved and can_confirm_source else 'document' if approved or verified else 'edit')}}
+       {{'Review for confirmation' if verified and not approved and can_confirm_source else 'View' if approved or verified else 'Review'}}
     </button>
     {% if item.official_ppmp_id %}<a class="btn small" href="{{url_for('ppmp_review',id=item.official_ppmp_id)}}">{{icon('document')}} View PPMP</a>
     {% elif approved %}<a class="btn small" href="{{url_for('ppmp_type',ptype=item.ppmp_category,ocr_source=source.id)}}">{{icon('document')}} Open PPMP category</a>{% endif %}
@@ -94,8 +94,8 @@
 {% for item in items %}
 {% set approved=item.confidence.get('_item_approval') %}
 {% set verified=item.confidence.get('_intake_verified') %}
-{% set can_edit=source.owner_id==session.get('user_id') and item.status not in ['CANCELLED','CONVERTED_TO_PPMP'] and not item.converted and not approved %}
-{% set can_approve=session.get('role')=='Admin' and verified and item.status=='REVIEWED' and not approved and not item.converted %}
+{% set can_edit=can_prepare and source.owner_id==session.get('user_id') and item.status not in ['CANCELLED','CONVERTED_TO_PPMP'] and not item.converted and not approved %}
+{% set can_approve=can_confirm_source and verified and item.status=='REVIEWED' and not approved and not item.converted %}
 {% set evidence=item.confidence.get('_source_evidence',{}) %}
 <dialog id="edit-{{item.id}}" class="item-review-dialog" aria-labelledby="review-title-{{item.id}}" data-item-review>
   <header class="item-review-heading">
@@ -118,10 +118,17 @@
       <input type="hidden" name="action" value="approve">
       <input type="hidden" name="draft_id" value="{{item.id}}">
       <input type="hidden" name="revision" value="{{item.revision}}">
-      <label>PPMP category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{category}}">{{category}}</option>{% endfor %}</select></label>
-      {% if item.suggestion.category %}<p class="muted">Suggested category: {{item.suggestion.category}}</p>{% endif %}
-      <label><input type="checkbox" name="confirm_approval" value="yes" required> I approve this verified item for PPMP selection.</label>
-      <button class="btn primary" type="submit">{{icon('check')}} Approve item</button>
+      <label>PPMP category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{category}}" {{'selected' if category==(item.confidence.get('_staff_category') or item.suggestion.category)}}>{{category}}</option>{% endfor %}</select></label>
+      <label><input type="checkbox" name="confirm_approval" value="yes" required> I checked the original document and confirm this item for PPMP use.</label>
+      <button class="btn primary" type="submit">{{icon('check')}} Confirm item</button>
+    </form>
+    <form method="post" class="item-approval-form">
+      <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+      <input type="hidden" name="action" value="return">
+      <input type="hidden" name="draft_id" value="{{item.id}}">
+      <input type="hidden" name="revision" value="{{item.revision}}">
+      <label>Correction needed<textarea name="return_reason" minlength="3" maxlength="500" required></textarea></label>
+      <button class="btn" type="submit">Return to Staff</button>
     </form>
     {% endif %}
     {% if can_edit %}
@@ -131,9 +138,11 @@
       <input type="hidden" name="draft_id" value="{{item.id}}">
       <input type="hidden" name="revision" value="{{item.revision}}">
       {% for label in labels %}<label>{{field_names.get(label, label)}}<textarea name="field_{{loop.index0}}" rows="2" maxlength="5000">{{item.fields.get(label,'')}}</textarea></label>{% endfor %}
+      {% if item.confidence.get('_inspection_return_reason') %}<p class="notice full">{{item.confidence.get('_inspection_return_reason')}}</p>{% endif %}
+      <label>Proposed PPMP category<select name="proposed_category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{category}}" {{'selected' if category==(item.confidence.get('_staff_category') or item.suggestion.category)}}>{{category}}</option>{% endfor %}</select></label>
       <label class="full item-review-check"><input type="checkbox" name="confirm_review" value="yes" required> I verified the item details against the source.</label>
       <label class="full item-review-check"><input type="checkbox" name="confirm_quantity_change" value="yes"> I intentionally changed the extracted quantity.</label>
-      <div class="full item-review-actions"><button class="btn primary" type="submit">{{icon('check')}} Verify and send for approval</button></div>
+      <div class="full item-review-actions"><button class="btn primary" type="submit">{{icon('check')}} Send for confirmation</button></div>
     </form>
     {% if verified %}</details>{% endif %}
     {% elif not verified or approved %}
@@ -153,7 +162,7 @@
 </dialog>
 {% endfor %}
 </div>
-{% if ((summary.total==0 and not has_cleared_items) or extraction.get('method')=='OCR of numbered PPMP item column') and source.owner_id==session.get('user_id') and (not run or run.status!='PROCESSING') %}
+{% if can_prepare and ((summary.total==0 and not has_cleared_items) or extraction.get('method')=='OCR of numbered PPMP item column') and source.owner_id==session.get('user_id') and (not run or run.status!='PROCESSING') %}
 <details class="card"><summary>Add a missing item from the original file</summary><form method="post" class="form-grid"><input type="hidden" name="action" value="add"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">{% for label in labels %}<label>{{field_names.get(label, label)}}<textarea name="field_{{loop.index0}}" maxlength="5000"></textarea></label>{% endfor %}<label><input type="checkbox" name="confirm_review" value="yes" required> I copied the item from the saved original</label><button class="btn">Save for review</button></form></details>{% endif %}
 {% if session.get('role') == 'Admin' %}
 <details class="card intake-original">

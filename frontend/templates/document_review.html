@@ -176,6 +176,10 @@
 {% endif %}
 
 {% if active=='iar' and status=='Approved' and receiving_items %}{{receiving_summary(receiving_items)}}{% endif %}
+{% if inspection %}
+  <p class="notice">Inspection confirmed by {{inspection.inspector_name}}. Awaiting acceptance.</p>
+  {{receiving_summary(inspection.display_items)}}
+{% endif %}
 <div class="card approval-review-card {{'procurement-final-approval' if updated_review or app_review_layout}}">
   {% if can_review and not workflow_preview and not retired_nlp %}
   <div class="approval-warning-title">Review Completion</div>
@@ -192,12 +196,16 @@
     </div>
   </form>
   {% elif can_approve and not workflow_preview and not retired_nlp %}
-  <div class="approval-warning-title">{{'Final PO Approval' if active=='po' else 'AOQ Approval' if active=='aoq' else 'PR Approval' if active=='pr' else 'APP Approval' if app_review_layout else 'Final Approval Check'}}</div>
+  <div class="approval-warning-title">{{approve_label if active=='iar' else 'Final PO Approval' if active=='po' else 'AOQ Approval' if active=='aoq' else 'PR Approval' if active=='pr' else 'APP Approval' if app_review_layout else 'Final Approval Check'}}</div>
   <p>{% if active=='pr' %}Approval records this PR as the original approved requirement for later PR–PO Review. AOQ upload remains independent.{% elif active=='po' %}This is the separate final approval. The server rechecks the authorized relationship, original verification evidence and current sources before approving the PO.{% else %}{{ approval_effect }}{% endif %}</p>
   <form method="post" action="{{ approve_url }}" id="reviewApprovalForm"
         {% if active in ['aoq','po'] %}data-final-approval="true" data-approval-details="{{ approval_details|tojson|forceescape }}"{% endif %}
         {% if active in ['ppmp','app','pr','po','iar','ris'] %}data-confirm-category="{{active}}"{% endif %}
-        data-confirm="Approve {{ document_no }} after confirming that every listed item and linked record was reviewed?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        data-confirm="{{ approve_label if active=='iar' else 'Approve ' ~ document_no }} after confirming that every listed item and linked record was reviewed?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if active=='iar' %}
+      <input type="hidden" name="receiving_action" value="{{'accept' if inspection else 'inspect'}}">
+      {% if inspection %}<input type="hidden" name="inspection_revision" value="{{inspection.revision}}">{% endif %}
+    {% endif %}
     {% if receiving_items %}{{receiving_form(receiving_items)}}{% endif %}
     <label class="review-confirm-check">
       <input type="checkbox" name="review_confirm" value="yes" id="reviewConfirmCheckbox" required>
@@ -220,7 +228,7 @@
   </div>
   {% else %}
   <div class="approved-review-state">
-    <span class="badge info">{{ status }}</span>
+    <span class="badge info">{{'Awaiting acceptance' if inspection else status}}</span>
     <div>
       <b>No approval action is available for the current status.</b>
       <p class="muted">Return to the record list or complete the required prior workflow step.</p>

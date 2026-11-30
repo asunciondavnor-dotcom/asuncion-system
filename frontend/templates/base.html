@@ -39,7 +39,7 @@
     {% for key,label,endpoint,glyph in [('iar','Inspection & Acceptance','iar','check'),('inventory','Inventory Management','inventory','box')] %}<a class="{{'active' if active==key}}" href="{{url_for(endpoint)}}">{{icon(glyph)}}{{workspace_names.get(key,label)}}{% if active==key %}<span class="active-dot"></span>{% endif %}</a>{% endfor %}
     <div class="nav-title">System</div>
     <a class="{{'active' if active=='reports'}}" href="{{url_for('reports')}}">{{icon('report')}}Reports{% if active=='reports' %}<span class="active-dot"></span>{% endif %}</a>
-    <a class="{{'active' if active=='audit'}}" href="{{url_for('audit')}}">{{icon('history')}}Audit Log{% if active=='audit' %}<span class="active-dot"></span>{% endif %}</a>
+    {% if session.get('role')=='Admin' %}<a class="{{'active' if active=='audit'}}" href="{{url_for('audit')}}">{{icon('history')}}Audit Log{% if active=='audit' %}<span class="active-dot"></span>{% endif %}</a>{% endif %}
     {% if session.get('role')=='Admin' %}<a class="{{'active' if active=='users'}}" href="{{url_for('users')}}">{{icon('users')}}User Accounts &amp; Roles{% if active=='users' %}<span class="active-dot"></span>{% endif %}</a>{% endif %}
     {% endif %}
   </nav>

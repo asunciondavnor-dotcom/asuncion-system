@@ -50,6 +50,7 @@
             <button type="button" class="btn small" data-item-dialog="recovery-gmail-{{r.id}}">{{'Edit Gmail' if email_record.email else 'Add Gmail'}}</button>
           {% endif %}
           {% if r.role in ['Staff','Inspector'] and r.status=='Active' %}
+            {% if r.role=='Staff' %}<button type="button" class="btn small" data-item-dialog="workflow-permissions-{{r.id}}">Workflow permissions</button>{% endif %}
             <button type="button" class="btn small danger" data-item-dialog="deactivate-user-{{r.id}}">Deactivate</button>
           {% elif r.role=='Admin' %}
             <small class="muted">Protected account</small>
@@ -66,6 +67,23 @@
 
 <div data-live-editors data-item-dialogs>
   {% for r in rows %}
+    {% if r.role=='Staff' and r.status=='Active' %}
+    <dialog id="workflow-permissions-{{r.id}}" class="item-review-dialog user-directory-dialog" data-item-review aria-labelledby="workflow-permissions-title-{{r.id}}">
+      <header class="item-review-heading">
+        <h2 id="workflow-permissions-title-{{r.id}}">Workflow permissions for {{r.username}}</h2>
+        <form method="dialog"><button type="submit" class="btn small">Close</button></form>
+      </header>
+      <form method="post" class="item-review-body stack">
+        <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+        <input type="hidden" name="action" value="workflow_permissions">
+        <input type="hidden" name="user_id" value="{{r.id}}">
+        {% for key,label in workflow_permissions.items() %}
+        <label><input type="checkbox" name="permission" value="{{key}}" {{'checked' if key in workflow_grants.get(r.id,[])}}> {{label}}</label>
+        {% endfor %}
+        <div class="actions user-dialog-actions"><button type="submit" class="btn primary">Save permissions</button></div>
+      </form>
+    </dialog>
+    {% endif %}
     {% set email_record=recovery_accounts.get(r.id|string,{}) %}
     {% if (email_recovery_enabled or otp_enabled) and recovery_ready %}
     <dialog id="recovery-gmail-{{r.id}}" class="item-review-dialog user-directory-dialog" data-item-review aria-labelledby="recovery-gmail-title-{{r.id}}">

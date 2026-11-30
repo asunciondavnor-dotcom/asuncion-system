@@ -55,7 +55,7 @@
     {% if selected_aoq and not selected_po %}
     <form class="po-record-actions" method="post" action="{{url_for('po')}}">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}"><input type="hidden" name="aoq_id" value="{{selected_aoq.id}}">
-      <button class="btn primary" type="submit" {{'disabled' if workflow_preview or not revised_workflow_active}}>Save PO</button>
+      <button class="btn primary" type="submit" {{'disabled' if workflow_preview or not revised_workflow_active or not can_prepare}}>Save PO</button>
     </form>
     {% endif %}
 

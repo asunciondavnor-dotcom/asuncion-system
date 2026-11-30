@@ -500,7 +500,18 @@ def workspace_sources(api):
             and case when d.confidence_json IS JSON OBJECT then
                 d.confidence_json::jsonb->'_intake_verified' is not null
                 and d.confidence_json::jsonb->'_item_approval' is null else false end)))
-        order by s.created_at desc,s.id desc limit 100""",(durable._uid(),api['is_admin']()))
+        order by s.created_at desc,s.id desc limit 100""",
+        (durable._uid(), api['current_role']() in ('Admin', 'Inspector')))
+
+
+def source_access(api, sid, columns):
+    return api['q'](f"""select {columns} from psms_documents.sources s
+        where s.id=? and s.kind='ppmp' and (s.owner_id=? or ? or (? and exists (
+        select 1 from public.ppmp_ocr_drafts d where d.source_id=s.id
+        and d.status in ('REVIEWED','CONVERTED_TO_PPMP')
+        and case when d.confidence_json IS JSON OBJECT
+            then d.confidence_json::jsonb->'_intake_verified' is not null else false end)))""",
+        (sid, durable._uid(), api['is_admin'](), api['current_role']() == 'Inspector'), one=True)
 
 
 def workspace_source(api,sid):
@@ -510,8 +521,7 @@ def workspace_source(api,sid):
         identifier = str(uuid.UUID(sid))
     except ValueError:
         return None
-    return api['q']("select id from psms_documents.sources where id=? and (owner_id=? or ?) and kind='ppmp'",
-                    (identifier,durable._uid(),api['is_admin']()),one=True)
+    return source_access(api, identifier, 's.id')
 
 
 def clear_pending_items(api, sid):
@@ -541,17 +551,20 @@ def clear_pending_items(api, sid):
 def review(api,sid):
     sid=str(sid)
     admin=api['is_admin']()
-    source=api['q']("select id,filename,extension,created_at,owner_id,extraction from psms_documents.sources where id=? and (owner_id=? or ?) and kind='ppmp'",(sid,durable._uid(),admin),one=True)
+    source=source_access(api, sid, 's.id,s.filename,s.extension,s.created_at,s.owner_id,s.extraction')
     if not source:abort(404)
     page=durable.revision(request.args.get('page','1'))
     if not 1<=page<=10000:abort(400)
     if request.method=='POST':
         action=request.form.get('action','verify')
-        if action=='approve':
-            if not admin:abort(403)
-            if request.form.get('confirm_approval')!='yes':abort(400)
+        if action in ('approve','return'):
+            if api['current_role']() not in ('Admin', 'Inspector'):abort(403)
+            reason = request.form.get('return_reason','').strip() if action=='return' else ''
+            if action=='return' and not 3<=len(reason)<=500:
+                abort(400, description='Enter a reason for returning the item.')
+            if action=='approve' and request.form.get('confirm_approval')!='yes':abort(400)
             destination=category(request.form.get('category'))
-            if len(request.form.getlist('category'))!=1 or not destination:
+            if action=='approve' and (len(request.form.getlist('category'))!=1 or not destination):
                 abort(400,description='Choose DBM, NON-DBM or LIB before approving this item.')
             with durable.transaction(api) as (con,uid):
                 draft=con.execute('select * from ppmp_ocr_drafts where id=? and source_id=? for update',
@@ -561,8 +574,17 @@ def review(api,sid):
                 if (draft['revision']!=durable.revision(request.form.get('revision')) or draft['converted']
                         or draft['status']!='REVIEWED' or not draft['reviewed']
                         or not confidence.get('_intake_verified') or confidence.get('_item_approval')):
-                    abort(409,description='Reopen the latest verified item before approving.')
+                    abort(409,description='Reopen the latest verified item before confirming or returning it.')
                 fields=api['_json_dict'](draft['fields_json'])
+                if action=='return':
+                    confidence.pop('_intake_verified', None)
+                    confidence['_inspection_return_reason']=reason
+                    con.execute("""update ppmp_ocr_drafts set confidence_json=?,status='NEEDS_REVIEW',reviewed=false,
+                        updated_at=?,revision=revision+1 where id=?""",
+                        (durable.payload(confidence),api['now'](),draft['id']))
+                    durable.audit(api,con,'Returned Source Item for Correction','PPMP',draft['id'])
+                    flash('Item returned to Staff for correction.')
+                    return redirect(url_for('ppmp_intake'))
                 try:api['validated_ppmp_item_from_review'](fields,destination)
                 except ValueError as error:abort(422,description=str(error))
                 stamp=api['now']()
@@ -571,13 +593,16 @@ def review(api,sid):
                 confidence['_category_assignment']=dict(category=destination,method='approval',by=uid,at=stamp)
                 con.execute('update ppmp_ocr_drafts set ppmp_category=?,confidence_json=?,updated_at=?,revision=revision+1 where id=?',
                             (destination,durable.payload(confidence),stamp,draft['id']))
-                api['log']('Approved Uploaded Item','PPMP',str(draft['id']),'Assigned PPMP category '+destination,connection=con)
-            flash(f'Official item approved and assigned to {destination}.','success')
+                api['log']('Confirmed Source Item','PPMP',str(draft['id']),'Assigned PPMP category '+destination,connection=con)
+            flash(f'Item confirmed for PPMP use and assigned to {destination}.','success')
             return redirect(url_for('ppmp_intake_review',sid=sid,page=page))
-        if source['owner_id']!=durable._uid():abort(403)
+        if api['current_role']() not in ('Admin', 'Staff') or source['owner_id']!=durable._uid():abort(403)
         if action == 'clear_pending':
             return clear_pending_items(api, sid)
         if action not in ('verify','add'):abort(400)
+        proposed_category = category(request.form.get('proposed_category'))
+        if action=='verify' and (not proposed_category or len(request.form.getlist('proposed_category'))!=1):
+            abort(400, description='Choose a proposed PPMP category.')
         if request.form.get('confirm_review',request.form.get('confirm_category'))!='yes':
             abort(400,description='Confirm that the item details match the original.')
         labels=api['ppmp_review_labels']()
@@ -621,11 +646,12 @@ def review(api,sid):
             confidence.setdefault('_review_history',[]).append(dict(
                 revision=row['revision'],
                 by=uid,at=api['now'](),before_fields=api['_json_dict'](row['fields_json']),after_fields=dict(fields)))
-            confidence.update(_intake_approval_required=True,_intake_verified=True)
+            confidence.pop('_inspection_return_reason', None)
+            confidence.update(_intake_approval_required=True,_intake_verified=True,_staff_category=proposed_category)
             con.execute("update ppmp_ocr_drafts set ppmp_category='UNASSIGNED',fields_json=?,confidence_json=?,status='REVIEWED',reviewed=true,reviewed_by=?,reviewed_at=?,updated_at=?,revision=revision+1 where id=?",
                         (durable.payload(fields),durable.payload(confidence),session['username'],api['now'](),api['now'](),did))
             durable.audit(api,con,'Verified Uploaded Item','PPMP',did)
-        flash('Item verified and saved for authorized approval.','success')
+        flash('Item verified and sent for Inspector confirmation.','success')
         return redirect(url_for('ppmp_intake_review',sid=sid,page=page))
     extraction,run=processing.latest(api,sid,source['extraction'])
     source=dict(source,extraction=extraction)
@@ -722,8 +748,7 @@ def extracted_worksheet_groups(extraction):
 
 
 def source_file(api,sid):
-    row=api['q']("select content,extension from psms_documents.sources where id=? and (owner_id=? or ?) and kind='ppmp'",
-                 (str(sid),durable._uid(),api['is_admin']()),one=True)
+    row=source_access(api, str(sid), 's.content,s.extension')
     if not row:abort(404)
     response=send_file(BytesIO(bytes(row['content'])),as_attachment=True,download_name='source-document'+row['extension'])
     response.headers.update({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"sandbox; default-src 'none'"})

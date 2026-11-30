@@ -12,7 +12,7 @@
   <section class="card pr-create" aria-labelledby="pr-create-title">
     <h3 id="pr-create-title">Create a purchase request</h3>
     <form action="{{url_for('pr')}}" method="post" data-confirm="Create a Purchase Request from the selected approved APP?">
-      <fieldset class="pr-create-grid" {{'disabled' if workflow_preview}}>
+      <fieldset class="pr-create-grid" {{'disabled' if workflow_preview or not can_prepare}}>
         <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
         <div class="pr-create-fields">
           <label>Approved APP<select name="app_id" required data-record-selector="approved APP" data-source-preview="prSource"><option value="">Select approved APP</option>{% for a in apps %}<option value="{{a.id}}" data-search="{{a.search_terms}} {{a.office}}" data-purpose="{{a.purpose}}" data-heading="{{a.no}}" data-detail="{{a.office}} · {{a.ppmp_no}}" data-amount="{{a.total|money}}" data-items="{{a.item_preview}}">{{a.no}} · {{a.item_preview|truncate(55)}} · {{a.office|truncate(30)}} · {{a.total|money}}</option>{% endfor %}</select></label>
