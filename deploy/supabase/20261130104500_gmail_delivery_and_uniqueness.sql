@@ -9,6 +9,7 @@ CREATE TABLE psms_accounts.gmail_delivery_checks (
     status text NOT NULL CHECK (status IN ('delivered','not_found','failed')),
     checked_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
+GRANT CREATE ON SCHEMA psms_accounts TO psms_recovery_owner;
 ALTER TABLE psms_accounts.gmail_delivery_checks OWNER TO psms_recovery_owner;
 ALTER TABLE psms_accounts.gmail_delivery_checks ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON psms_accounts.gmail_delivery_checks FROM PUBLIC, anon, authenticated, service_role, psms_vercel_backend;
@@ -87,7 +88,6 @@ BEGIN
 END
 $function$;
 
-GRANT CREATE ON SCHEMA psms_accounts TO psms_recovery_owner;
 ALTER FUNCTION psms_accounts.gmail_latest_attempt_v1(bigint) OWNER TO psms_recovery_owner;
 ALTER FUNCTION psms_accounts.gmail_delivery_probe_v1(bigint) OWNER TO psms_recovery_owner;
 ALTER FUNCTION psms_accounts.gmail_delivery_save_v1(bigint,bigint,text,text) OWNER TO psms_recovery_owner;
