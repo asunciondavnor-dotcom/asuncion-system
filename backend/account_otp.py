@@ -255,7 +255,13 @@ def admin_email():
     except ValueError:abort(400,description='Use a valid registered Gmail.')
     user=api()['q']('select id,username,password from users where id=?',(session.get('user_id'),),one=True)
     if not user or not check_password_hash(str(user['password']),request.form.get('current_password','')):abort(403)
-    rpc('email_replace',(target,email,request.form.get('reason',''),str(user['password'])),True)
+    try:
+        rpc('email_replace',(target,email,request.form.get('reason',''),str(user['password'])),True)
+    except Exception as error:
+        if not account_recovery.gmail_conflict(error):
+            raise
+        flash('This Gmail address is already registered to another account.','error')
+        return redirect(url_for('users'))
     flash('Registered Gmail replaced; ownership must be verified again.','success')
     return redirect(url_for('users'))
 

@@ -8,6 +8,7 @@ import re
 import secrets
 from urllib import request as http
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 
 from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -36,6 +37,101 @@ def normalize_email(value):
             or '..' in value.split('@')[0] or value.split('@')[0].endswith('.')):
         raise ValueError('Use a valid @gmail.com address.')
     return value
+
+
+def gmail_conflict(error):
+    for _ in range(8):
+        if error is None:
+            return False
+        if getattr(error,'sqlstate',None)=='23505':
+            return getattr(getattr(error,'diag',None),'constraint_name',None) in (
+                None,'recovery_registered_mailbox','recovery_verified_mailbox')
+        error=error.__cause__ or error.__context__
+    return False
+
+
+DELIVERY_LABELS = {
+    'delivered': 'Email delivered',
+    'not_found': 'Gmail not found',
+    'failed': 'Delivery failed',
+}
+
+
+def brevo_delivery_status(events, email, message):
+    for event in events:
+        if not isinstance(event,dict):
+            continue
+        recipient = event.get('email')
+        provider_id = event.get('messageId')
+        kind = event.get('event')
+        if (not isinstance(recipient,str) or recipient.lower()!=email
+                or not isinstance(provider_id,str) or provider_id.strip('<>')!=message.strip('<>')
+                or not isinstance(kind,str)):
+            continue
+        kind = re.sub(r'[^a-z]', '', kind.lower())
+        if kind in ('delivered','opened','clicked'):
+            return 'delivered'
+        if kind in ('hardbounce','hardbounced','hardbounces','invalid','invalidemail','blocked','error','failed'):
+            reason = event.get('reason')
+            if isinstance(reason,str) and (re.search(r'(?<![\d.])5\.1\.1(?![\d.])',reason)
+                    or "email account that you tried to reach does not exist" in reason.lower()):
+                return 'not_found'
+            return 'failed'
+    return None
+
+
+def lookup_brevo_delivery(email, message):
+    key = os.environ.get('BREVO_API_KEY','')
+    if not re.fullmatch(r'[\x21-\x7e]{1,512}',key) or not re.fullmatch(r'[\x21-\x7e]{1,512}',message):
+        raise DeliveryFailure()
+    filters = urlencode({'email':email,'messageId':message,'limit':50,'sort':'desc','days':90})
+    req = http.Request('https://api.brevo.com/v3/smtp/statistics/events?'+filters,
+                       headers={'api-key':key,'Accept':'application/json'})
+    try:
+        with http.build_opener(NoRedirect()).open(req,timeout=5) as response:
+            body = response.read(131073)
+            if len(body)>131072:
+                raise DeliveryFailure()
+            events = json.loads(body).get('events',[])
+            if not isinstance(events,list):
+                raise DeliveryFailure()
+    except HTTPError as error:
+        error.close()
+        raise DeliveryFailure() from None
+    except (URLError,OSError,ValueError,TypeError,AttributeError):
+        raise DeliveryFailure() from None
+    return brevo_delivery_status(events,email,message)
+
+
+def admin_delivery_state(application, ids):
+    with account_profiles.connection(application) as (con,_):
+        row=con.execute('select psms_accounts.gmail_delivery_state_v1(?::bigint[]) as result',
+                        (list(ids),)).fetchone()
+        return row['result'] or {}
+
+
+def admin_check_delivery(application, target):
+    with account_profiles.connection(application) as (con,_):
+        ticket=con.execute('select psms_accounts.gmail_delivery_probe_v1(?) as result',
+                           (target,)).fetchone()['result']
+    if not ticket or not ticket['provider_id'] or ticket['delivery_status']!='accepted':
+        flash('No Brevo message is available to check for this Gmail address.','error')
+        return
+    try:
+        outcome=lookup_brevo_delivery(ticket['email'],ticket['provider_id'])
+    except DeliveryFailure:
+        flash('Brevo delivery status is temporarily unavailable.','error')
+        return
+    if not outcome:
+        flash('Brevo has no final delivery result for the latest email yet.','info')
+        return
+    with account_profiles.connection(application,write=True) as (con,_):
+        saved=con.execute('select psms_accounts.gmail_delivery_save_v1(?,?,?,?) as result',
+                          (target,ticket['revision'],ticket['provider_id'],outcome)).fetchone()['result']
+    if not saved:
+        flash('The address or latest email changed. Check the current address again.','info')
+        return
+    flash(DELIVERY_LABELS[outcome]+'.','success' if outcome=='delivered' else 'error')
 
 
 def configuration():
@@ -170,6 +266,9 @@ def manage():
         else:abort(400)
     except ValueError as error:abort(400,description=str(error))
     except HTTPException as error:
+        if action=='save' and gmail_conflict(error):
+            flash('This Gmail address is already registered to another account.','error')
+            return redirect(url_for('users' if session.get('role')=='Admin' else 'account'))
         if error.code!=503:raise
         return protected_failure()
     except Exception:return protected_failure()

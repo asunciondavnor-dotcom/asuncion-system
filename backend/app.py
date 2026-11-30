@@ -4399,7 +4399,7 @@ def users():
         action = request.form.get('action') or 'create'
         allowed = {'create': {'username','password','role','email'},
                    'reset_password': {'user_id','password'}, 'deactivate': {'user_id','reason'},
-                   'workflow_permissions': {'user_id','permission'}}
+                   'workflow_permissions': {'user_id','permission'}, 'check_gmail_delivery': {'user_id'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
                 or request.files or any(len(request.form.getlist(key)) != 1
                     for key in request.form if key != 'permission' or action != 'workflow_permissions')):
@@ -4430,14 +4430,32 @@ def users():
                     if email is None:create_user_account(username, generate_password_hash(password), role)
                     else:create_user_account(username, generate_password_hash(password), role,email=email)
                 except HTTPException as error:
+                    if email and account_recovery.gmail_conflict(error):
+                        flash('This Gmail address is already registered to another account.','error')
+                        return redirect(url_for('users'))
                     if error.code == 503:
                         return account_management.failure_response(error, 'create',api=globals(),username=username)
                     raise
                 except Exception as error:
+                    if email and account_recovery.gmail_conflict(error):
+                        flash('This Gmail address is already registered to another account.','error')
+                        return redirect(url_for('users'))
                     return account_management.failure_response(error, 'create',api=globals(),username=username)
                 flash(f'User {username} created.')
                 if account_otp.enabled():
                     flash('Account is inactive pending Gmail activation. The employee requests an activation code and creates their own password.','info')
+        elif action == 'check_gmail_delivery':
+            target = request.form.get('user_id','')
+            if not (account_otp.enabled() or account_recovery.enabled()):
+                abort(403)
+            if not re.fullmatch(r'[1-9][0-9]{0,17}',target):
+                abort(400)
+            try:
+                account_recovery.admin_check_delivery(globals(),int(target))
+            except HTTPException as error:
+                if error.code != 503:
+                    raise
+                flash('Gmail delivery status is temporarily unavailable.','error')
         elif action == 'workflow_permissions':
             target = request.form.get('user_id', '')
             permissions = request.form.getlist('permission')
@@ -4513,17 +4531,25 @@ def users():
     rows=q('select id,username,role,status,full_name,display_name,created_at,last_login from users'+where+
            ' order by '+orders[filters['sort']]+' limit ? offset ?',(*values,size,(page-1)*size))
     g.psms_pagination=dict(page=page,has_next=page*size<total,size=size,total=total)
-    recovery_accounts={};recovery_ready=False
+    recovery_accounts={};recovery_ready=False;gmail_delivery={};gmail_delivery_ready=True
     if account_recovery.enabled() or account_otp.enabled():
         try:
             recovery_accounts=(account_otp.state if account_otp.enabled() else account_recovery.state)(globals(),[row['id'] for row in rows]);recovery_ready=True
         except Exception:app.logger.warning('Employee recovery metadata unavailable; normal user management preserved')
+        if recovery_ready:
+            try:
+                gmail_delivery=account_recovery.admin_delivery_state(globals(),[row['id'] for row in rows])
+            except Exception:
+                gmail_delivery_ready=False
+                app.logger.warning('Gmail delivery metadata unavailable')
     grants = {}
     for grant in q('select user_id, permission from psms_workflow.staff_permissions where user_id=any(?::bigint[])',
                    ([row['id'] for row in rows],)):
         grants.setdefault(grant['user_id'], set()).add(grant['permission'])
     response=app.make_response(render_template('users.html', active='users', rows=rows, title='User Accounts & Roles',
                            workflow_permissions=WORKFLOW_PERMISSIONS, workflow_grants=grants,
+                           gmail_delivery=gmail_delivery, gmail_delivery_ready=gmail_delivery_ready,
+                           gmail_delivery_labels=account_recovery.DELIVERY_LABELS,
                            recovery_accounts=recovery_accounts,recovery_ready=recovery_ready,user_filters=filters,user_count=total))
     response.headers['Cache-Control']='private, no-store'
     return response

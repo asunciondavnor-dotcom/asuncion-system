@@ -26,6 +26,7 @@
   <tbody>
   {% for r in rows %}
     {% set email_record=recovery_accounts.get(r.id|string,{}) %}
+    {% set delivery=gmail_delivery.get(r.id|string,{}) %}
     <tr>
       <th scope="row">{{r.username}}</th>
       <td>{{r.full_name or r.display_name or '—'}}</td>
@@ -38,6 +39,7 @@
         {% elif email_record.email %}
           <span class="user-recovery-address">{{email_record.email}}</span>
           <span class="badge {{'success' if email_record.verified else 'warning'}}">{{'Verified' if email_record.verified else 'Awaiting verification'}}</span>
+          {% if delivery.status %}<span class="badge {{'success' if delivery.status=='delivered' else 'warning'}}">{{gmail_delivery_labels.get(delivery.status)}}</span>{% endif %}
         {% else %}
           <span class="muted">No Gmail registered</span>
         {% endif %}
@@ -85,6 +87,7 @@
     </dialog>
     {% endif %}
     {% set email_record=recovery_accounts.get(r.id|string,{}) %}
+    {% set delivery=gmail_delivery.get(r.id|string,{}) %}
     {% if (email_recovery_enabled or otp_enabled) and recovery_ready %}
     <dialog id="recovery-gmail-{{r.id}}" class="item-review-dialog user-directory-dialog" data-item-review aria-labelledby="recovery-gmail-title-{{r.id}}">
       <header class="item-review-heading">
@@ -92,6 +95,19 @@
         <form method="dialog"><button type="submit" class="btn small" aria-label="Close">Close</button></form>
       </header>
       <div class="item-review-body">
+        {% if email_record.email %}
+          {% if not gmail_delivery_ready %}<p class="muted">Delivery status is temporarily unavailable.</p>
+          {% elif delivery.checkable %}
+          <form method="post" class="actions">
+            <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+            <input type="hidden" name="action" value="check_gmail_delivery">
+            <input type="hidden" name="user_id" value="{{r.id}}">
+            <button type="submit" class="btn">Check latest email delivery</button>
+          </form>
+          {% elif delivery.status=='failed' %}<p class="muted">Brevo could not accept the latest email request.</p>
+          {% else %}<p class="muted">Delivery can be checked after a code or verification link is requested.</p>
+          {% endif %}
+        {% endif %}
         {% if otp_enabled %}{{otp_admin_email_controls(r.id,email_record,recovery_ready)}}
         {% else %}{{email_controls(r.id,email_record,r.id==session.get('user_id'),recovery_ready)}}{% endif %}
       </div>
