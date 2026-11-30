@@ -21,8 +21,7 @@ CREATE POLICY temporary_pending_employee_activation ON public.users
         AND id::text=current_setting('psms.temporary_password_target',true));
 
 CREATE FUNCTION psms_accounts.temporary_password_set_v1(target bigint, temporary_hash text)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog, pg_temp SET row_security TO on
-SET psms.temporary_password_target TO '' AS $function$
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog, pg_temp SET row_security TO on AS $function$
 DECLARE actor bigint := psms_accounts.recovery_actor_v1(); employee record;
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM public.users WHERE id=actor AND role='Admin') THEN
@@ -33,7 +32,8 @@ BEGIN
     END IF;
     PERFORM set_config('psms.temporary_password_target',target::text,true);
     SELECT id,username,password,role,status INTO employee FROM public.users WHERE id=target FOR UPDATE;
-    IF NOT FOUND OR employee.role NOT IN ('Staff','Inspector') OR NOT (
+    PERFORM set_config('psms.temporary_password_target','',true);
+    IF employee.id IS NULL OR employee.role NOT IN ('Staff','Inspector') OR NOT (
         employee.status='Active' OR (employee.status='Inactive' AND EXISTS(
         SELECT 1 FROM psms_accounts.otp_enrollments WHERE user_id=target AND pending))) THEN
         RETURN false;
@@ -61,8 +61,7 @@ RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path TO pg_catalog, pg_te
 $function$;
 
 CREATE FUNCTION psms_accounts.temporary_password_finish_v1(target bigint, expected_revision uuid, new_hash text)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog, pg_temp SET row_security TO on
-SET psms.temporary_password_target TO '' AS $function$
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO pg_catalog, pg_temp SET row_security TO on AS $function$
 DECLARE employee record; ticket record; stamp timestamptz;
 BEGIN
     IF new_hash IS NULL OR new_hash !~ '^scrypt:' OR length(new_hash)>512 THEN
@@ -73,12 +72,14 @@ BEGIN
     IF NOT FOUND OR employee.role NOT IN ('Staff','Inspector') OR NOT (
         employee.status='Active' OR (employee.status='Inactive' AND EXISTS(
         SELECT 1 FROM psms_accounts.otp_enrollments WHERE user_id=target AND pending))) THEN
+        PERFORM set_config('psms.temporary_password_target','',true);
         RETURN false;
     END IF;
     SELECT revision,credential_tag,expires_at INTO ticket FROM psms_accounts.temporary_passwords WHERE user_id=target FOR UPDATE;
     stamp:=clock_timestamp();
     IF NOT FOUND OR ticket.revision IS DISTINCT FROM expected_revision OR ticket.expires_at<=stamp
        OR ticket.credential_tag IS DISTINCT FROM encode(sha256(convert_to(employee.password,'UTF8')),'hex') THEN
+        PERFORM set_config('psms.temporary_password_target','',true);
         RETURN false;
     END IF;
     UPDATE public.users SET password=new_hash,status='Active' WHERE id=target;
