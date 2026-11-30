@@ -4119,162 +4119,11 @@ def inventory():
         transaction_types=movement_types,transaction_url=movement_url,
     )
 
-@app.route('/ris-ics', methods=['GET','POST'])
-def ris_ics():
-    from uuid import UUID, uuid4
-    from aoq_flexible import review_number
-
-    if request.method == 'POST':
-        try:
-            request_id = UUID(request.form.get('request_id', ''))
-            selected = request.form.getlist('inventory_id')
-            if (not 1 <= len(selected) <= 200 or len(set(selected)) != len(selected)
-                    or any(not re.fullmatch(r'[1-9][0-9]{0,18}', value)
-                           or int(value) > 9223372036854775807 for value in selected)):
-                raise ValueError
-            items = []
-            for value in sorted(selected, key=int):
-                inputs = request.form.getlist(f'issue_qty_{value}')
-                quantity = review_number(inputs[0]) if len(inputs) == 1 else None
-                if quantity is None:
-                    raise ValueError
-                items.append(dict(inventory_id=int(value), qty=inputs[0]))
-        except ValueError:
-            flash('Select valid inventory items and quantities.')
-            return redirect(url_for('ris_ics'))
-        kind = request.form.get('type', '').strip().upper()
-        office = request.form.get('office', '').strip()
-        try:
-            with durable_ocr.transaction(globals()) as (con, _):
-                result = con.execute('select * from psms_workflow.create_issue(?, ?, ?::jsonb, ?::uuid)',
-                                     (kind, office, json.dumps(items), str(request_id))).fetchone()
-        except Exception as error:
-            return workflow_error(error, 'ris_ics')
-        flash(f"{result['no']} is ready for review.")
-        return redirect(url_for('ris_ics_review', id=result['id']))
-
-    rows = paged_q('select * from ris_ics order by id desc')
-    consumables = q("select * from inventory where category='Consumable' and status='Available' and source_iar_id is not null and qty>0 order by lower(item)")
-    equipment = q("""select * from inventory where property_class='Semi-expendable'
-                    and status='Available' and qty>=1 order by lower(item)""")
-    property_items = q("""select id,item,item_code,qty,unit_cost from inventory where property_class='PPE'
-                         and status='Available' and qty>=1 order by lower(item)""")
-    recipients = q("""select p.user_id,p.full_name,p.position,p.office from psms_workflow.par_people p
-                     join public.users u on u.id=p.user_id and u.status='Active' where p.can_receive
-                     order by p.full_name,p.user_id""")
-    return render_template('ris_ics.html', active='ris', rows=rows, consumables=consumables,
-                           equipment=equipment, property_items=property_items, recipients=recipients,
-                           request_ids={kind: uuid4() for kind in ('RIS','ICS','PAR')}, title='RIS/ICS/PAR')
-
-
-@app.post('/ris-ics/par')
-def par_create():
-    from uuid import UUID
-    try:
-        stock_id = revised_procurement.identifier(request.form.get('property_stock'))
-        recipient_id = revised_procurement.identifier(request.form.get('property_recipient'))
-        request_id = str(UUID(request.form.get('request_id', '')))
-    except ValueError:
-        abort(400, description='Select a property item and an authorized recipient.')
-    try:
-        with durable_ocr.transaction(globals()) as (con, _):
-            result = con.execute('select * from psms_workflow.create_par(?,?,?,?::uuid)',
-                (stock_id, recipient_id, request.form.get('property_no'), request_id)).fetchone()
-    except Exception as error:
-        return workflow_error(error, 'ris_ics')
-    return redirect(url_for('ris_ics_review', id=result['id']))
-
-
-@app.post('/ris-ics/<int:id>/acknowledge')
-def par_acknowledge(id):
-    if request.form.get('acknowledge') != 'yes':
-        abort(400, description='Confirm that you received the listed property.')
-    try:
-        with durable_ocr.transaction(globals()) as (con, _):
-            con.execute('select psms_workflow.acknowledge_par(?)', (id,))
-    except Exception as error:
-        return workflow_error(error, 'ris_ics_review', id)
-    flash('Recipient acknowledgement recorded.')
-    return redirect(url_for('ris_ics_review', id=id))
-
-@app.route('/ris-ics/<int:id>/view')
-def ris_ics_review(id):
-    row = q('select * from ris_ics where id=?', (id,), one=True)
-    if not row:
-        flash('Issuance record not found.')
-        return redirect(url_for('ris_ics'))
-    d = dict(row)
-    items = parse_items(d.get('items'))
-    if d.get('type') == 'PAR':
-        acknowledged = q('select psms_workflow.par_acknowledged(?) as ready', (id,), one=True)['ready']
-        return render_template('par_review.html', active='ris', title=d['no'], row=d, item=items[0],
-                               acknowledged=acknowledged)
-    full_name = 'Requisition and Issue Slip' if d.get('type') == 'RIS' else 'Inventory Custodian Slip'
-    return render_review_page(
-        active='ris', title=f'Review {d["no"]}', document_type=full_name,
-        document_no=d['no'], status=d['status'], created_at=d.get('created_at'),
-        linked_records=[{'label': 'Document Type', 'value': d.get('type') or '—'}],
-        summary=[
-            {'label': 'Receiving Office / Custodian', 'value': d.get('office') or '—'},
-            {'label': 'Number of Inventory Items', 'value': len(items)},
-            {'label': 'Inventory Effect', 'value': 'Approval deducts the listed quantities from live inventory.'},
-        ],
-        item_sections=[review_section(f'{d.get("type")} Inventory Items', items, d['no'],
-                                      'Verify inventory identifiers, available quantities, issued quantities, units, and receiving office.')],
-        approve_url=url_for('ris_ics_approve', id=id), approve_label=f'Approve {d["no"]}',
-        approval_effect=f'Approval finalizes this {d.get("type")} and deducts the issued quantities from Inventory.',
-        back_url=url_for('ris_ics'), print_url=url_for('ris_ics_print', id=id),
-        can_approve=d.get('status') == 'For Review' and session.get('role') == 'Admin',
-    )
-
-@app.route('/ris-ics/<int:id>/approve', methods=['POST'])
-def ris_ics_approve(id):
-    guard = require_review_confirmation('ris_ics_review', id)
-    if guard:
-        return guard
-    try:
-        with durable_ocr.transaction(globals()) as (con, _):
-            issue = con.execute('select type from public.ris_ics where id=?', (id,)).fetchone()
-            if not issue:
-                abort(404)
-            statement = ('select * from psms_workflow.approve_par(?)' if issue['type'] == 'PAR'
-                         else 'select * from psms_workflow.approve_issue(?)')
-            result = con.execute(statement, (id,)).fetchone()
-    except Exception as error:
-        return workflow_error(error, 'ris_ics_review', id)
-    flash(f"{result['no']} approved." if result['changed'] else f"{result['no']} was already approved.")
-    return redirect(url_for('ris_ics_review', id=id))
-
-
-@app.route('/ris-ics/<int:id>/print')
-def ris_ics_print(id):
-    from decimal import DecimalException, ROUND_HALF_UP
-    row=q('select * from ris_ics where id=?',(id,),one=True)
-    if not row:
-        abort(404)
-    items=parse_items(row['items'])
-    if row['type'] == 'PAR':
-        if row['status'] != 'Approved':
-            abort(409, description='Approve the PAR before printing the official record.')
-        return render_template('print_par.html', row=row, item=items[0], title='Print PAR')
-    issue_costs = []
-    for item in items:
-        unit_cost = parse_currency_decimal(item.get('unit_cost'))
-        quantity = parse_currency_decimal(item.get('qty'))
-        amount = None
-        if unit_cost is not None and quantity is not None:
-            try:
-                amount = (unit_cost * quantity).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-            except DecimalException:
-                pass
-        issue_costs.append(dict(unit_cost=unit_cost, amount=amount))
-    return render_template('print_ris_ics.html', row=row, items=items, issue_costs=issue_costs, **managed_signatories.print_context(conn, 'ris_ics', dict(row)), title='Print RIS/ICS')
-
 @app.route('/reports')
 def reports():
     modules = [
         ('PPMP','ppmp'),('APP','app_plan'),('PR','pr'),('AOQ','aoq'),('PO','po'),
-        ('NLP','nlp'),('IAR','iar'),('Inventory','inventory'),('RIS/ICS/PAR','ris_ics')
+        ('NLP','nlp'),('IAR','iar'),('Inventory','inventory')
     ]
     aggregations = [('ppmp_total','ppmp','total'),('pr_total','pr','total'),
                     ('po_total','po','total'),('inventory_value','inventory','qty*coalesce(unit_cost,0)')]
@@ -4348,11 +4197,6 @@ def report_export(report_type):
         return _csv_response('inventory_report.csv',
             ['Item Code','Item','Description','Category','Available Quantity','Unit','Unit Cost','Source PO','Status'],
             [[r['item_code'],r['item'],r['description'],r['category'],r['qty'],r['unit'],r['unit_cost'],r['source_po'],r['status']] for r in rows])
-    if report_type == 'issuance':
-        rows = q('select no,type,office,status,created_at,items from ris_ics order by id desc')
-        return _csv_response('ris_ics_report.csv',
-            ['Document Number','Type','Office/Custodian','Status','Created At','Items JSON'],
-            [[r['no'],r['type'],r['office'],r['status'],r['created_at'],r['items']] for r in rows])
     if report_type == 'audit':
         rows = q('select a.dt,a."user" as "user",a.action,a.module,a.ref,a.details from audit_trail a order by a.id desc')
         return _csv_response('audit_trail_report.csv',

@@ -1,5 +1,5 @@
 {% from 'ui.html' import icon %}
-{% set workspace_names = {'dashboard':'Dashboard','ppmp':'PPMP Preparation','app':'Annual Procurement Plan (APP)','pr':'Purchase Requests','aoq':'Quotation Evaluation (AOQ)','po':'Purchase Orders','nlp':'PR–PO Review','iar':'Inspection & Acceptance','inventory':'Inventory Management','ris':'Issuance & Custody','reports':'Reports','audit':'Audit Log','users':'User Accounts & Roles'} %}
+{% set workspace_names = {'dashboard':'Dashboard','ppmp':'PPMP Preparation','app':'Annual Procurement Plan (APP)','pr':'Purchase Requests','aoq':'Quotation Evaluation (AOQ)','po':'Purchase Orders','nlp':'PR–PO Review','iar':'Inspection & Acceptance','inventory':'Inventory Management','reports':'Reports','audit':'Audit Log','users':'User Accounts & Roles'} %}
 {% set page_title = title or workspace_names.get(active, 'Supply and Property Management') %}
 <!doctype html><html lang="en"><head><meta name="csrf-token" content="{{ csrf_token() }}"><script defer src="{{url_for('static',filename='js/csrf.js')}}"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -14,7 +14,7 @@
 <script defer src="{{url_for('static',filename='js/confirm-actions.js')}}"></script>
 <script defer src="{{url_for('static',filename='js/ui.js')}}"></script>
 <script defer src="{{url_for('static',filename='js/live-updates.js')}}"></script>
-{% if active in ['ppmp','app','pr','aoq','po','nlp','iar','ris','inventory','users','account','audit','reports','signatories'] and not workflow_preview %}<script defer src="{{url_for('static',filename='js/procurement-workspace.js',v='shared-filters-1')}}"></script>{% endif %}
+{% if active in ['ppmp','app','pr','aoq','po','nlp','iar','inventory','users','account','audit','reports','signatories'] and not workflow_preview %}<script defer src="{{url_for('static',filename='js/procurement-workspace.js',v='shared-filters-1')}}"></script>{% endif %}
 <script defer src="{{url_for('static',filename='js/source-preview.js')}}"></script>
 <script defer src="{{url_for('static',filename='js/record-selectors.js')}}"></script>
 {% if config.get('RENDER_MODEL_PREPARATION') and not workflow_preview and active in ('ppmp','nlp') %}<script defer src="{{url_for('static',filename='js/model-preparation.js')}}"></script>{% endif %}
@@ -36,7 +36,7 @@
     </div>
     {% endif %}{% for key,label,endpoint,glyph in [('app','Annual Procurement Plan (APP)','app_plan','document'),('pr','Purchase Requests','pr','edit'),('aoq','Quotation Evaluation (AOQ)','aoq','document'),('po','Purchase Orders','po','cart'),('nlp','PR–PO Review','nlp','check')] %}{% if not workflow_preview or key in ['pr','aoq','po','nlp'] %}<a class="{{'active' if active==key}}" href="{{url_for(endpoint)}}">{{icon(glyph)}}{{workspace_names.get(key,label)}}{% if active==key %}<span class="active-dot"></span>{% endif %}</a>{% endif %}{% endfor %}
     {% if not workflow_preview %}<div class="nav-title">Receiving &amp; property</div>
-    {% for key,label,endpoint,glyph in [('iar','Inspection & Acceptance','iar','check'),('inventory','Inventory Management','inventory','box'),('ris','Issuance & Custody','ris_ics','document')] %}<a class="{{'active' if active==key}}" href="{{url_for(endpoint)}}">{{icon(glyph)}}{{workspace_names.get(key,label)}}{% if active==key %}<span class="active-dot"></span>{% endif %}</a>{% endfor %}
+    {% for key,label,endpoint,glyph in [('iar','Inspection & Acceptance','iar','check'),('inventory','Inventory Management','inventory','box')] %}<a class="{{'active' if active==key}}" href="{{url_for(endpoint)}}">{{icon(glyph)}}{{workspace_names.get(key,label)}}{% if active==key %}<span class="active-dot"></span>{% endif %}</a>{% endfor %}
     <div class="nav-title">System</div>
     <a class="{{'active' if active=='reports'}}" href="{{url_for('reports')}}">{{icon('report')}}Reports{% if active=='reports' %}<span class="active-dot"></span>{% endif %}</a>
     <a class="{{'active' if active=='audit'}}" href="{{url_for('audit')}}">{{icon('history')}}Audit Log{% if active=='audit' %}<span class="active-dot"></span>{% endif %}</a>

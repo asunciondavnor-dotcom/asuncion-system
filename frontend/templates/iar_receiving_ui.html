@@ -10,8 +10,8 @@
 <label>Inventory classification (required only for accepted stock)<select name="inventory_category_{{index}}"><option value="">Not selected</option>{% for category in ['Equipment','Consumable'] %}<option value="{{category}}" {{'selected' if item.get('_Inventory Category')==category}}>{{category}}</option>{% endfor %}</select></label>
 <label>Accounting classification for accepted equipment<select name="property_class_{{index}}">
   <option value="">Select after confirming the classification</option>
-  <option value="Semi-expendable">Semi-expendable property for ICS</option>
-  <option value="PPE">Property, plant and equipment for PAR</option>
+  <option value="Semi-expendable">Semi-expendable property</option>
+  <option value="PPE">Property, plant and equipment (PPE)</option>
 </select></label>
 <label>Acquisition date for PPE<input type="date" name="acquisition_date_{{index}}"></label>
 </fieldset>{% endfor %}</fieldset>
