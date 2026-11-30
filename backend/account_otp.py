@@ -160,6 +160,22 @@ def protected(template,**values):
     return response
 
 
+def temporary_password_ticket(application, username):
+    row=application['q']('select psms_accounts.temporary_password_probe_v1(?) as ticket',(username,),one=True)
+    return (row or {}).get('ticket')
+
+
+def temporary_sign_in(application, username, password):
+    if not 12<=len(password)<=1024:
+        return False
+    ticket=temporary_password_ticket(application,username)
+    if not ticket or not check_password_hash(ticket['password_hash'],password):
+        return False
+    session.clear()
+    session['temporary_password']={'username':username,'revision':ticket['revision'],'at':int(time.time())}
+    return True
+
+
 def shield(handler):
     @wraps(handler)
     def safe(*args,**kwargs):
@@ -169,6 +185,40 @@ def shield(handler):
             if isinstance(error,HTTPException):raise
             return account_recovery.protected_failure()
     return safe
+
+
+@bp.route('/initial-password',methods=['GET','POST'])
+@shield
+def temporary():
+    if session.get('logged_in') is True:
+        return redirect(url_for('account'))
+    pending=session.get('temporary_password') or {}
+    ticket=temporary_password_ticket(api(),pending['username']) if (
+        isinstance(pending,dict) and isinstance(pending.get('username'),str)
+        and type(pending.get('at')) is int and 0<=time.time()-pending['at']<600) else None
+    if not ticket or ticket['revision']!=pending.get('revision'):
+        session.pop('temporary_password',None)
+        flash('Sign in with a current temporary password to continue.','info')
+        return redirect(url_for('login'))
+    if request.method=='POST':
+        fields(('new_password','confirm_password'))
+        password=request.form.get('new_password','')
+        error=account_management.password_issue(password)
+        if password!=request.form.get('confirm_password'):
+            error='Passwords must match.'
+        elif not error and check_password_hash(ticket['password_hash'],password):
+            error='Choose a different password from the temporary password.'
+        if error:
+            flash(error,'error')
+        else:
+            with transaction() as con:
+                row=con.execute('select psms_accounts.temporary_password_finish_v1(?,?::uuid,?) as changed',
+                    (ticket['user_id'],ticket['revision'],generate_password_hash(password,method='scrypt'))).fetchone()
+            session.clear()
+            flash('Your password was saved. Sign in with your new password.' if row and row['changed'] else
+                  'The temporary password expired or changed. Sign in again.','success' if row and row['changed'] else 'error')
+            return redirect(url_for('login'))
+    return protected('account_otp.html',kind='temporary',pending=False)
 
 
 @bp.route('/password-otp',methods=['GET','POST'])

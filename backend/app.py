@@ -2332,7 +2332,7 @@ def ensure():
     if session.get('logged_in') is not True:
         if session.get('logged_in') is not None:
             session.clear()
-        if request.endpoint == 'login':
+        if request.endpoint in ('login','account_otp.temporary'):
             return None
         return session_navigation._denied(401)
     user_id = session.get('user_id')
@@ -2387,6 +2387,12 @@ def login():
                             status=503, mimetype='text/plain')
         valid = False
         if user:
+            if user.get('role') in ('Staff','Inspector'):
+                try:
+                    if account_otp.temporary_sign_in(globals(),username,password):
+                        return redirect(url_for('account_otp.temporary'))
+                except Exception:
+                    app.logger.warning('Temporary password sign-in unavailable')
             stored = str(user['password'] or '')
             try:
                 valid = check_password_hash(stored, password)
@@ -4385,9 +4391,10 @@ def change_password():
     return redirect(url_for('account') + '#change-password')
 
 
-def create_user_account(username, password_hash, role, *, email=None):
+def create_user_account(username, password_hash, role, *, email=None, temporary_hash=None):
     """Commit an authorized account creation and its audit as one operation."""
-    return account_management.create(globals(), username, password_hash, role,recovery_email=email)
+    return account_management.create(globals(),username,password_hash,role,recovery_email=email,
+                                     temporary_hash=temporary_hash)
 
 
 @app.route('/users', methods=['GET','POST'])
@@ -4398,7 +4405,7 @@ def users():
     if request.method == 'POST':
         action = request.form.get('action') or 'create'
         allowed = {'create': {'username','password','role','email'},
-                   'reset_password': {'user_id','password'}, 'deactivate': {'user_id','reason'},
+                   'reset_password': {'user_id','password','current_password'}, 'deactivate': {'user_id','reason'},
                    'workflow_permissions': {'user_id','permission'}, 'check_gmail_delivery': {'user_id'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
                 or request.files or any(len(request.form.getlist(key)) != 1
@@ -4409,9 +4416,8 @@ def users():
             password = request.form.get('password') or ''
             role = (request.form.get('role') or 'Staff').strip()
             email=request.form.get('email','').strip() or None
-            if account_otp.enabled():
-                if not email or 'password' in request.form:abort(400,description='Gmail is required; the employee sets the initial password.')
-                password='Unshared-!9'+secrets.token_urlsafe(48)
+            if account_otp.enabled() and not email:
+                abort(400,description='A registered Gmail address is required.')
             if email is not None:
                 if not (account_recovery.enabled() or account_otp.enabled()):abort(400,description='Email recovery is not enabled.')
                 try:email=account_recovery.normalize_email(email)
@@ -4420,15 +4426,16 @@ def users():
                 abort(400,description='Only Staff and Inspector accounts may be created.')
             if (not 3 <= len(username) <= 80 or any(ord(c) < 32 for c in username)):
                 flash('Use a username of 3 to 80 characters without control characters.','error')
-            elif account_management.password_issue(password):
+            elif (password or not account_otp.enabled()) and account_management.password_issue(password):
                 flash(account_management.password_issue(password),'error')
             elif q('select id from users where username=?', (username,), one=True):
                 flash('That username already exists.')
             else:
                 from werkzeug.exceptions import HTTPException
                 try:
-                    if email is None:create_user_account(username, generate_password_hash(password), role)
-                    else:create_user_account(username, generate_password_hash(password), role,email=email)
+                    temporary_hash=generate_password_hash(password,method='scrypt') if password else None
+                    create_user_account(username,generate_password_hash(secrets.token_urlsafe(48)),role,
+                                        email=email,temporary_hash=temporary_hash)
                 except HTTPException as error:
                     if email and account_recovery.gmail_conflict(error):
                         flash('This Gmail address is already registered to another account.','error')
@@ -4442,7 +4449,9 @@ def users():
                         return redirect(url_for('users'))
                     return account_management.failure_response(error, 'create',api=globals(),username=username)
                 flash(f'User {username} created.')
-                if account_otp.enabled():
+                if temporary_hash:
+                    flash('Share the temporary password privately. It expires in 24 hours and must be replaced at sign-in.','info')
+                elif account_otp.enabled():
                     flash('Account is inactive pending Gmail activation. The employee requests an activation code and creates their own password.','info')
         elif action == 'check_gmail_delivery':
             target = request.form.get('user_id','')
@@ -4485,32 +4494,22 @@ def users():
                 return account_management.failure_response(error, 'deactivate')
             flash('Employee account deactivated. Existing records were preserved and sessions revoked.','success')
         elif action == 'reset_password':
-            if account_otp.enabled():abort(403,description='Employees use the verified Gmail OTP process. Admin cannot set their passwords.')
             user_id = request.form.get('user_id','')
             if not re.fullmatch(r'[1-9][0-9]{0,17}',user_id):
                 abort(400,description='Select a valid employee account.')
             password = request.form.get('password') or ''
-            user = q('select * from users where id=?', (user_id,), one=True)
-            if user and user.get('role')=='Admin':
-                flash('Use My Account and your current password to change the administrator password.','error')
-            elif not user:
-                flash('Select a valid user.')
-            elif account_management.password_issue(password):
+            if account_management.password_issue(password):
                 flash(account_management.password_issue(password),'error')
             else:
-                try:
-                    server_sessions.reset_password(
-                        conn, int(user['id']), generate_password_hash(password),
-                        actor_id=session.get('user_id'),token=session.get(server_sessions.COOKIE_KEY),
-                        audit=lambda con, target: log('Reset Password', 'User Management', target['username'],
-                                                      'Administrator reset account password', connection=con))
-                except server_sessions.Rejected:
-                    flash('Account changed. Please try again.')
-                    return redirect(url_for('users'))
-                except server_sessions.Unavailable:
-                    return Response('Password reset could not be confirmed. Please try again.',
-                                    status=503, mimetype='text/plain')
-                flash(f'Password reset for {user["username"]}.')
+                with account_profiles.connection(globals(),write=True) as (con,uid):
+                    actor=con.execute('select password from users where id=?',(uid,)).fetchone()
+                    current=request.form.get('current_password','')
+                    if not actor or len(current)>1024 or not check_password_hash(actor['password'],current):
+                        flash('Your Admin password is incorrect.','error')
+                        return redirect(url_for('users'))
+                    account_management.set_temporary_password(con,int(user_id),
+                        generate_password_hash(password,method='scrypt'))
+                flash('Temporary password set. Share it privately. It expires in 24 hours.','success')
         return redirect(url_for('users'))
     filters={key:request.args.get(key,'').strip() for key in ('q','role','status','sort','page')}
     filters['sort']=filters['sort'] or 'username';filters['page']=filters['page'] or '1'

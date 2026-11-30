@@ -115,7 +115,7 @@ def failure_response(error, operation, *, api=None, username=None):
     return response
 
 
-def create(api, username, password_hash, role, *, recovery_email=None):
+def create(api, username, password_hash, role, *, recovery_email=None, temporary_hash=None):
     import account_otp
     otp_active=account_otp.enabled()
     if (role not in ('Staff', 'Inspector') or not 3 <= len(username) <= 80
@@ -146,7 +146,16 @@ def create(api, username, password_hash, role, *, recovery_email=None):
             # email or send verification before this creation commits.
             con.execute('select psms_accounts.recovery_email_set_v1(?,?,?)',
                         (result['id'],recovery_email,None))
-        if otp_active:return result['id']
+        if temporary_hash:
+            set_temporary_password(con,result['id'],temporary_hash)
+        return result['id']
+
+
+def set_temporary_password(con, target, password_hash):
+    result=con.execute('select psms_accounts.temporary_password_set_v1(?,?) as saved',
+                       (target,password_hash)).fetchone()
+    if not result or result['saved'] is not True:
+        abort(409,description='Choose an active or pending Staff or Inspector account.')
 
 
 def deactivate(api, target_id, reason):
