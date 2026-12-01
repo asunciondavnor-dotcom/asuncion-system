@@ -138,7 +138,7 @@
 .login-redesign .login-input-wrap input:focus { outline: 2px solid #186245; outline-offset: 1px; }
 .login-redesign .password-wrap input { padding-right: 68px; }
 .login-redesign .password-toggle {
-  position: absolute; right: 6px; top: 4px; height: 38px; min-width: 48px; padding: 0 6px;
+  position: absolute; right: 6px; height: 38px; min-width: 48px; padding: 0 6px;
   border: 0; border-radius: 5px; background: transparent; color: #20553f; font-weight: 650;
 }
 .login-redesign .password-toggle:hover { background: #edf5ef; }

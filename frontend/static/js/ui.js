@@ -115,10 +115,21 @@
   window.resizeEditorFields();
   document.querySelectorAll('[data-password]').forEach(button => {
     button.addEventListener('click', () => {
-      const input = $(button.dataset.password), visible = input.type === 'password';
+      const input = $(button.dataset.password);
+      if (!input) return;
+      const visible = input.type === 'password';
+      const action = visible ? 'Hide password' : 'Show password';
+      const show = button.querySelector('[data-password-show]');
+      const hide = button.querySelector('[data-password-hide]');
       input.type = visible ? 'text' : 'password';
-      button.textContent = visible ? 'Hide' : 'Show';
-      button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+      if (show && hide) {
+        show.hidden = visible;
+        hide.hidden = !visible;
+      } else {
+        button.textContent = visible ? 'Hide' : 'Show';
+      }
+      button.title = action;
+      button.setAttribute('aria-label', action);
       button.setAttribute('aria-pressed',String(visible));
     });
   });

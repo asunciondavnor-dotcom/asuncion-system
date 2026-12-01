@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'procurement_ui.html' import aoq_icon %}
-{% from 'ui.html' import icon %}
+{% from 'ui.html' import icon, password_field %}
 {% from 'recovery_email_controls.html' import email_controls,otp_admin_email_controls with context %}
 {% block content %}
 <script type="application/json" id="employee-password-policy">{{ password_client_policy()|tojson }}</script>
@@ -18,9 +18,7 @@
       </div>
       <div class="form-field full">
         <label for="create-password">Temporary password</label>
-        <input id="create-password" name="password" type="password" minlength="12" maxlength="1024"
-          data-password-policy required autocomplete="new-password"
-          aria-describedby="create-password-hint create-password-feedback">
+        {{password_field('create-password', 'password', 'new-password', minimum=12, policy=true, describedby='create-password-hint create-password-feedback')}}
         <small id="create-password-hint">{{password_short_guidance}} Expires in 24 hours.</small>
         <small id="create-password-feedback" data-password-feedback data-password-state="neutral" role="status" aria-live="polite"></small>
       </div>
@@ -38,8 +36,8 @@
           {% endif %}
         {% endfor %}
       </select></label></div>
-      <div class="form-field full"><label for="reset-password">Temporary password</label><input id="reset-password" name="password" type="password" minlength="12" maxlength="1024" data-password-policy autocomplete="new-password" required><small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></div>
-      <div class="form-field full"><label>Your Admin password<input name="current_password" type="password" maxlength="1024" autocomplete="current-password" required></label></div>
+      <div class="form-field full"><label for="reset-password">Temporary password</label>{{password_field('reset-password', 'password', 'new-password', minimum=12, policy=true)}}<small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></div>
+      <div class="form-field full"><label>Your Admin password{{password_field('reset-admin-current', 'current_password')}}</label></div>
       <small class="full">The current password remains valid until the employee uses the temporary password and saves a new one.</small>
       <div class="form-actions full"><button class="btn primary" type="submit">Set Temporary Password</button></div>
     </form>
@@ -75,7 +73,7 @@
           <span class="muted">Temporarily unavailable</span>
         {% elif email_record.email %}
           <span class="user-recovery-address">{{email_record.email}}</span>
-          <span class="badge {{'success' if email_record.verified else 'warning'}}">{{'Verified' if email_record.verified else 'Awaiting verification'}}</span>
+          <span class="badge {{'success' if email_record.admin_registered or email_record.verified else 'warning'}}">{{'Registered' if email_record.admin_registered else 'Verified' if email_record.verified else 'Awaiting verification'}}</span>
           {% if delivery.status %}<span class="badge {{'success' if delivery.status=='delivered' else 'warning'}}">{{gmail_delivery_labels.get(delivery.status)}}</span>{% endif %}
         {% else %}
           <span class="muted">No Gmail registered</span>

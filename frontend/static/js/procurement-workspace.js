@@ -32,7 +32,8 @@
     return kinds >= 3 || (end - start >= 16 && new Set(words).size >= 3 && chars.filter(char => has(char, 'isalnum')).length >= 12);
   };
   document.querySelectorAll('input[data-password-policy]').forEach(input => {
-    const feedback = input.parentElement.querySelector('[data-password-feedback]');
+    const field = input.closest('.password-wrap')?.parentElement || input.parentElement;
+    const feedback = field.querySelector('[data-password-feedback]');
     if (!feedback) return;
     const update = () => {
       const value = input.value, length = Array.from(value).length;

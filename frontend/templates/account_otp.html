@@ -1,4 +1,4 @@
-{% from 'ui.html' import icon %}
+{% from 'ui.html' import icon, password_field %}
 {% set heading = {'forgot':'Forgot Password','activate':'Set up your account','verify':'Verify your Gmail','temporary':'Choose your password'}[kind] %}
 {% set intro = {'forgot':'Request a verification code to reset your password.','activate':'Verify your Gmail address and create your first password.','verify':'Confirm ownership of your registered Gmail address.','temporary':'Enter your temporary password and the Gmail address registered by your Admin. Then choose a new password.'}[kind] %}
 {% macro request_form() %}
@@ -37,10 +37,10 @@
       {% if kind=='temporary' %}
         <form method="post" class="recovery-form">
           <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-          <label>Current temporary password<input name="current_password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" required></label>
+          <label>Current temporary password{{password_field('temporary-current', 'current_password', minimum=12)}}</label>
           <label>Registered Gmail<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Enter your registered Gmail" required></label>
-          <label>New password<input name="new_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" data-password-policy required><small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
-          <label>Confirm new password<input name="confirm_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label>
+          <label>New password{{password_field('temporary-new', 'new_password', 'new-password', minimum=12, policy=true)}}<small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
+          <label>Confirm new password{{password_field('temporary-confirm', 'confirm_password', 'new-password', minimum=12)}}</label>
           <button type="submit" class="btn primary">Save new password</button>
         </form>
       {% elif pending %}
@@ -49,8 +49,8 @@
           <input type="hidden" name="action" value="complete">
           <label>Six-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required></label>
           {% if kind!='verify' %}
-          <label>New password<input name="new_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" data-password-policy required><small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
-          <label>Confirm new password<input name="confirm_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label>
+          <label>New password{{password_field('otp-new', 'new_password', 'new-password', minimum=12, policy=true)}}<small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
+          <label>Confirm new password{{password_field('otp-confirm', 'confirm_password', 'new-password', minimum=12)}}</label>
           {% endif %}
           <button type="submit" class="btn primary">{{'Verify Gmail' if kind=='verify' else 'Verify code and save password'}}</button>
         </form>
@@ -65,6 +65,7 @@
     </div>
   </main>
   <script type="application/json" id="employee-password-policy">{{password_client_policy()|tojson}}</script>
-  <script src="{{url_for('static',filename='js/procurement-workspace.js')}}" defer></script>
+  <script src="{{url_for('static',filename='js/ui.js')}}" defer></script>
+<script src="{{url_for('static',filename='js/procurement-workspace.js')}}" defer></script>
 </body>
 </html>

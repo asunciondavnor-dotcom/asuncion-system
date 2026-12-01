@@ -2422,12 +2422,6 @@ def login():
             session['username'] = authenticated['username']
             session['role'] = authenticated['role']
             session[server_sessions.COOKIE_KEY] = sid
-            if account_otp.enabled():
-                # Never trust a cached verification claim from a prior login.
-                try:
-                    fresh=account_otp.state(globals(),[authenticated['id']]).get(str(authenticated['id']),{})
-                    flash('Registered Gmail: '+('verified.' if fresh.get('verified') else 'not yet verified.'),'info')
-                except Exception:flash('Registered Gmail status could not be refreshed.','warning')
             try:
                 exec_db('update users set last_login=? where id=?', (now(), user['id']))
             except Exception:

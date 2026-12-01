@@ -9,6 +9,8 @@
 {% elif name == 'upload' %}<path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
 {% elif name == 'download' %}<path d="M12 3v13m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
 {% elif name == 'refresh' %}<path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/>
+{% elif name == 'eye' %}<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+{% elif name == 'eye-off' %}<path d="m3 3 18 18M10.6 5.1c.5-.1.9-.1 1.4-.1 6.5 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.5 6.5A18 18 0 0 0 2 12s3.5 7 10 7c1.6 0 3-.4 4.2-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
 {% elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
 {% elif name == 'chevron' %}<path d="m9 5 7 7-7 7"/>
 {% elif name == 'close' %}<path d="m6 6 12 12M18 6 6 18"/>
@@ -17,6 +19,19 @@
 {% else %}<path d="M14 2H5v20h14V7l-5-5ZM14 2v6h5M8 12h8M8 16h8"/>{% endif %}
 </svg>
 {%- endmacro %}
+{% macro password_toggle(id) -%}
+<button class="password-toggle" type="button" data-password="{{id}}" aria-label="Show password" aria-controls="{{id}}" aria-pressed="false" title="Show password">
+  <span data-password-show>{{icon('eye')}}</span><span data-password-hide hidden>{{icon('eye-off')}}</span>
+</button>
+{%- endmacro %}
+
+{% macro password_field(id, name, autocomplete='current-password', minimum=none, required=true, disabled=false, policy=false, describedby=none) -%}
+<span class="password-wrap">
+  <input id="{{id}}" type="password" name="{{name}}" maxlength="1024" autocomplete="{{autocomplete}}"{% if minimum %} minlength="{{minimum}}"{% endif %}{% if required %} required{% endif %}{% if disabled %} disabled{% endif %}{% if policy %} data-password-policy{% endif %}{% if describedby %} aria-describedby="{{describedby}}"{% endif %}>
+  {% if not disabled %}{{password_toggle(id)}}{% endif %}
+</span>
+{%- endmacro %}
+
 {% macro editor_fields(prefix, saved=false) %}
 <fieldset class="editor-section"><legend>Project details</legend><div class="editor-grid">
 <label class="span-8">General Description and Objective<textarea rows="1" data-grow id="{{prefix}}general" {% if saved %}name="general"{% endif %}></textarea></label>

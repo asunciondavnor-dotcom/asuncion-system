@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
-{% from 'ui.html' import icon %}
+{% from 'ui.html' import icon, password_field %}
 {% from 'recovery_email_controls.html' import email_controls with context %}
 
 {% macro request_gmail_code() %}
 <form method="post" action="{{url_for('account_otp.change')}}" class="stack account-form">
   <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
   <input type="hidden" name="action" value="request">
-  <label>Current password<input name="current_password" type="password" maxlength="1024" autocomplete="current-password" required></label>
+  <label>Current password{{password_field('account-otp-current', 'current_password')}}</label>
   <div class="actions"><button class="btn primary" type="submit">Request Gmail code</button></div>
 </form>
 {% endmacro %}
@@ -62,13 +62,14 @@
   <section class="card account-card" id="change-password" aria-labelledby="security-title">
     <h2 class="approved-card-heading" id="security-title">{{icon('check')}} Account Security</h2>
     {% if otp_enabled %}
+    {% set gmail_ready = recovery.admin_registered or recovery.verified %}
     <section class="account-gmail" aria-labelledby="gmail-title">
       <div>
         <h3 id="gmail-title">Registered Gmail</h3>
         <p>{{recovery.email or 'No Gmail address registered'}}</p>
       </div>
       {% if recovery_ready and recovery.email %}
-        <span class="account-gmail-status{% if recovery.verified %} verified{% endif %}">{{'Verified' if recovery.verified else 'Verification required'}}</span>
+        <span class="account-gmail-status{% if gmail_ready %} verified{% endif %}">{{'Registered' if gmail_ready else 'Verification required'}}</span>
       {% endif %}
     </section>
 
@@ -76,8 +77,8 @@
     {% if not recovery_ready %}
       <p class="muted" role="status">Gmail status is temporarily unavailable. Reopen My Account to retry.</p>
     {% elif not recovery.email %}
-      <p class="muted">Ask the Administrator to register your Gmail address. Verify it here before changing your password.</p>
-    {% elif not recovery.verified %}
+      <p class="muted">Ask the Administrator to register your Gmail address.</p>
+    {% elif not gmail_ready %}
       <p class="muted">Verify your registered Gmail before changing your password.</p>
       <a class="btn" href="{{url_for('account_otp.public',mode='verify')}}">Verify Gmail</a>
     {% elif session.get('asuncion_otp_change') %}
@@ -86,8 +87,8 @@
         <input type="hidden" name="action" value="complete">
         <label>Six-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required></label>
         <div class="account-password-fields">
-          <label>New password<input name="new_password" type="password" minlength="12" maxlength="1024" data-password-policy autocomplete="new-password" required></label>
-          <label>Confirm new password<input name="confirm_password" type="password" maxlength="1024" autocomplete="new-password" required></label>
+          <label>New password{{password_field('account-otp-new', 'new_password', 'new-password', minimum=12, policy=true)}}</label>
+          <label>Confirm new password{{password_field('account-otp-confirm', 'confirm_password', 'new-password')}}</label>
         </div>
         <small class="muted">{{password_short_guidance}}</small>
         <small data-password-feedback role="status" aria-live="polite"></small>
@@ -95,7 +96,7 @@
       </form>
       <details class="account-disclosure"><summary>Request a new code</summary>{{request_gmail_code()}}</details>
     {% else %}
-      <p class="muted">Enter your current password to request a code at your verified Gmail address.</p>
+      <p class="muted">Enter your current password to request a code at your registered Gmail address.</p>
       {{request_gmail_code()}}
     {% endif %}
     {% else %}
@@ -105,10 +106,10 @@
     <h3>Change Password</h3>
     <form method="post" action="{{url_for('change_password')}}" class="stack account-form" autocomplete="off">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-      <label>Current password<input id="currentPassword" type="password" name="current_password" required autocomplete="current-password"><button type="button" class="password-inline" data-password="currentPassword">Show</button></label>
+      <label>Current password{{password_field('account-change-current', 'current_password')}}</label>
       <div class="account-password-fields">
-        <label>New password<input id="newPassword" type="password" name="new_password" minlength="12" maxlength="1024" data-password-policy required autocomplete="new-password"><button type="button" class="password-inline" data-password="newPassword">Show</button></label>
-        <label>Confirm new password<input id="confirmPassword" type="password" name="confirm_password" minlength="12" maxlength="1024" required autocomplete="new-password"><button type="button" class="password-inline" data-password="confirmPassword">Show</button></label>
+        <label>New password{{password_field('account-change-new', 'new_password', 'new-password', minimum=12, policy=true)}}</label>
+        <label>Confirm new password{{password_field('account-change-confirm', 'confirm_password', 'new-password', minimum=12)}}</label>
       </div>
       <small class="muted">{{password_short_guidance}}</small>
       <small data-password-feedback role="status" aria-live="polite"></small>

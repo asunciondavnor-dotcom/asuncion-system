@@ -323,7 +323,7 @@ def admin_email():
             raise
         flash('This Gmail address is already registered to another account.','error')
         return redirect(url_for('users'))
-    flash('Registered Gmail replaced; ownership must be verified again.','success')
+    flash('Registered Gmail saved. Future password codes will go to this address.','success')
     return redirect(url_for('users'))
 
 

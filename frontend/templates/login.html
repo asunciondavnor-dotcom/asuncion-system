@@ -1,3 +1,4 @@
+{% from 'ui.html' import password_toggle %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -52,7 +53,7 @@
             <div class="login-input-wrap password-wrap">
               <svg class="icon login-field-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
               <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
-              <button class="password-toggle" type="button" data-password="loginPassword" aria-label="Show password" aria-controls="loginPassword" aria-pressed="false">Show</button>
+              {{password_toggle('loginPassword')}}
             </div>
           </div>
           <button class="btn primary login-btn" type="submit">
