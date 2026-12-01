@@ -317,9 +317,11 @@
 }
 .signatory-empty p { margin: 0; }
 .signatory-empty .icon { width: 32px; height: 32px; }
-.reference-shell .signatories-workspace .signatory-fields-scroll { max-height: clamp(7rem, calc(100dvh - 41rem), 21rem); }
+.reference-shell .signatories-workspace .signatory-fields-scroll { max-height: var(--signatory-fields-height, 10.5rem); }
 .signatories-workspace .signatory-fields .table { min-width: 0; overflow-wrap: anywhere; }
-.signatory-fields :is(th, td) { padding-block: 6px; }
+.signatory-fields .table tr { height: 2rem; }
+.signatory-fields .table :is(th, td) { padding-block: 4px; font-size: .875rem; line-height: 1.35; }
+.signatory-fields .table .badge { padding: 2px 7px; font-size: .8125rem; line-height: 1.35; }
 .reference-shell #mainContent:has(.signatories-workspace) { padding-block: 14px; }
 .reference-shell #mainContent:has(.signatories-workspace) > .page-footer { margin-top: 12px; }
 @media (min-width: 901px) and (max-height: 800px) {
@@ -331,8 +333,8 @@
   .signatories-workspace .approved-card-heading { margin: -12px -12px 8px; padding: 8px 12px; }
   .signatories-workspace :is(.signatory-add, .signatory-assign) .form-grid { gap: 8px; }
   #mainContent .signatories-workspace .record-filter-controls > label { font-size: .875rem; }
-  .signatory-list { max-block-size: 7rem; }
-  .reference-shell #mainContent:has(.signatories-workspace) > .page-footer { margin-top: 8px; padding-top: 8px; }
+  .signatory-list { max-block-size: 6.5rem; }
+  .reference-shell #mainContent:has(.signatories-workspace) > .page-footer { margin-top: 6px; padding-top: 6px; }
 }
 @media (max-width: 1150px) {
   #mainContent .signatories-workspace .signatory-configured .record-filter-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -340,7 +342,6 @@
 }
 @media (max-width: 900px) {
   .signatories-workspace .approved-signatory-grid { grid-template-columns: minmax(0, 1fr); }
-  .reference-shell .signatories-workspace .signatory-fields-scroll { max-height: 18rem; }
 }
 @media (max-width: 520px) {
   .signatories-workspace :is(.signatory-add, .signatory-assign) .form-grid { grid-template-columns: minmax(0, 1fr); }

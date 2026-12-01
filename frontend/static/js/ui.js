@@ -152,6 +152,27 @@
       const row = table.rows[0]; table.createTHead().append(row);
     }
   });
+
+  // Include four complete signing fields, even when their labels wrap.
+  const signingFields = document.querySelector('.signatory-fields-scroll');
+  const signingTable = signingFields?.querySelector('table');
+  if (signingTable && typeof ResizeObserver !== 'undefined') {
+    const visibleRows = Array.from(signingTable.tBodies[0]?.rows || []).slice(0, 4);
+    const lastRow = visibleRows.at(-1);
+    if (lastRow) {
+      const fitSigningFields = () => {
+        const rowsHeight = lastRow.getBoundingClientRect().bottom - signingTable.getBoundingClientRect().top;
+        const borders = signingFields.offsetHeight - signingFields.clientHeight;
+        signingFields.style.setProperty('--signatory-fields-height', Math.ceil(rowsHeight + borders + 1) + 'px');
+      };
+      fitSigningFields();
+      const observer = new ResizeObserver(fitSigningFields);
+      for (const row of [signingTable.tHead, ...visibleRows]) {
+        if (row) observer.observe(row);
+      }
+    }
+  }
+
   // Accessible labels for the original form controls, without changing payloads.
   document.querySelectorAll('input:not([type=hidden]),select,textarea').forEach((field, i) => {
     if (!field.id) field.id = 'ui-field-' + i;
