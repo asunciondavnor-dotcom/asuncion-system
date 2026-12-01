@@ -213,8 +213,7 @@ def register(app, factory, audit):
     def admin_boundary():
         if not (request.path == '/admin/signatories' or request.path.startswith('/admin/signatories/')):
             return None
-        archive_import = request.path == '/admin/signatories/legacy' and request.method == 'POST'
-        request.max_content_length = 9 * 1024 * 1024 if archive_import else 768 * 1024
+        request.max_content_length = 768 * 1024
         # Werkzeug's multipart decoder also bounds its incoming buffer with this
         # value. A tiny field limit would reject valid images before validation.
         # The complete request is bounded here; individual text values below are

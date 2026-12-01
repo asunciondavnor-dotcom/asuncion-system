@@ -7,7 +7,6 @@
 {%- endmacro %}
 {% block content %}
 <div class="toolbar"><div><h2>Authorized Signatories</h2><p class="muted">Active Administrator accounts only</p></div><div class="actions"><a class="btn" href="{{ url_for('users') }}">User Management</a></div></div>
-<div class="card"><p><strong>Configuration does not approve or sign a document.</strong> Images are stored privately for Admin preview. No uploaded image is automatically placed on procurement documents. Approved documents retain their own identity snapshots.</p><a class="btn" href="{{ url_for('historical_evidence') }}">Historical archive evidence</a></div>
 <div class="approved-signatory-grid">
 <section class="card signatory-add"><h3 class="approved-card-heading">{{icon("users")}} Add an authorized signatory</h3>
 <form method="post" action="{{ url_for('signatories.add') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ guard() }}
