@@ -239,7 +239,36 @@
 /* Keep account actions compact in the directory and place editing in dialogs. */
 .user-directory-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .user-directory-toolbar h2 { margin: 0; }
-.user-create-card { width: min(100%, 46rem); margin-inline: auto; }
+.user-create-card h3, .user-directory h3 { margin: 0 0 12px; }
+.user-create-form {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 2fr);
+  grid-template-areas:
+    "username role password"
+    "gmail gmail password"
+    "actions actions actions";
+  align-items: start;
+  gap: 10px 16px;
+}
+.user-create-username { grid-area: username; }
+.user-create-role { grid-area: role; }
+.user-create-gmail { grid-area: gmail; }
+.user-create-password { grid-area: password; }
+.user-create-submit { grid-area: actions; justify-content: flex-end; margin: 2px 0 0; }
+.user-create-form small { display: block; color: #536477; line-height: 1.35; }
+.user-create-form small:empty { display: none; }
+.user-create-password .password-wrap { margin-bottom: 4px; }
+@media (max-width: 900px) {
+  .user-create-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "username role" "gmail gmail" "password password" "actions actions";
+  }
+}
+@media (max-width: 520px) {
+  .user-create-form {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "username" "role" "gmail" "password" "actions";
+  }
+}
 
 .signatories-toolbar { margin: 0 0 12px; flex-wrap: wrap; }
 .signatories-toolbar h2, .signatories-toolbar p { margin: 0; }
@@ -317,12 +346,15 @@
   .signatories-workspace :is(.signatory-add, .signatory-assign) .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.user-directory { margin-top: 18px; }
+.user-directory { margin-top: 12px; }
+.user-directory-count { margin: 4px 0 10px; font-size: .875rem; }
 .user-directory tbody th { position: static; font-weight: 650; text-align: left; }
+.user-directory .table :is(th, td) { vertical-align: middle; }
 .user-recovery-cell { min-width: 12rem; }
 .user-recovery-address { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }
 .user-directory .user-directory-actions { margin: 0; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; }
 .user-directory-actions .btn { white-space: nowrap; }
+.user-directory-actions .btn:not(.danger) { color: #185842; }
 .user-directory-dialog { width: min(510px, calc(100% - 24px)); }
 .user-directory-dialog .item-review-heading p { margin: 0; overflow-wrap: anywhere; }
 .user-directory-dialog .item-review-body > p { margin: 0 0 14px; }

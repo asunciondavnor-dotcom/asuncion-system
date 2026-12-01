@@ -7,22 +7,22 @@
 <div class="toolbar user-directory-toolbar"><h2>User Management</h2><a class="btn" href="{{ url_for('signatories.index') }}">Authorized Signatories</a></div>
 <section class="card user-create-card" aria-labelledby="create-user-title">
     <h3 id="create-user-title">Create User</h3>
-    <form method="post" class="form-grid" data-confirm="Create this system user?">
+    <form method="post" class="form-grid user-create-form" data-confirm="Create this system user?">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
       <input type="hidden" name="action" value="create">
-      <div class="form-field"><label>Username<input name="username" minlength="3" required></label></div>
-      <div class="form-field"><label>Role<select name="role"><option>Staff</option><option>Inspector</option></select></label></div>
-      <div class="form-field full">
+      <div class="form-field user-create-username"><label>Username<input name="username" minlength="3" required></label></div>
+      <div class="form-field user-create-role"><label>Role<select name="role"><option>Staff</option><option>Inspector</option></select></label></div>
+      <div class="form-field user-create-gmail">
         <label>Registered Gmail<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
         <small>The employee enters this address when replacing their temporary password.</small>
       </div>
-      <div class="form-field full">
+      <div class="form-field user-create-password">
         <label for="create-password">Temporary password</label>
         {{password_field('create-password', 'password', 'new-password', minimum=12, policy=true, describedby='create-password-hint create-password-feedback')}}
         <small id="create-password-hint">{{password_short_guidance}} Expires in 24 hours.</small>
         <small id="create-password-feedback" data-password-feedback data-password-state="neutral" role="status" aria-live="polite"></small>
       </div>
-      <div class="form-actions full"><button class="btn primary" type="submit">Create User</button></div>
+      <div class="form-actions user-create-submit"><button class="btn primary" type="submit">{{icon('user-add')}} Create User</button></div>
     </form>
 </section>
 <section class="card user-directory"><h3>Registered users</h3>
@@ -32,8 +32,8 @@
 <label>Account status<select name="status"><option value="">All statuses</option>{% for value,label in [('Active','Active'),('Inactive','Deactivated')] %}<option value="{{value}}" {{'selected' if user_filters.status==value}}>{{label}}</option>{% endfor %}</select></label>
 <label>Sort<select name="sort">{% for value,label in [('username','Username A–Z'),('name','Full name A–Z'),('role','Role / username'),('status','Status / username'),('newest','Newest accounts')] %}<option value="{{value}}" {{'selected' if user_filters.sort==value}}>{{label}}</option>{% endfor %}</select></label>
 <button class="btn" type="submit" data-auto-filter-submit>Apply filters</button><a class="btn record-filter-clear" href="{{url_for('users')}}" data-record-navigation>{{icon('refresh')}} Clear filters</a>
-</form><p class="muted">{{rows|length}} of {{user_count}} matching accounts.</p>
-<div class="table-scroll"><table class="table">
+</form><p class="muted user-directory-count">{{rows|length}} of {{user_count}} matching accounts.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Registered users"><table class="table">
   <thead><tr>
     <th scope="col">Username</th><th scope="col">Full name</th><th scope="col">Role</th><th scope="col">Account status</th>
     {% if email_recovery_enabled or otp_enabled %}<th scope="col">Recovery Gmail</th>{% endif %}
@@ -47,7 +47,8 @@
       <th scope="row">{{r.username}}</th>
       <td>{{r.full_name or r.display_name or '—'}}</td>
       <td><span class="badge info">{{r.role}}</span></td>
-      <td>{{'Pending activation' if otp_enabled and email_record.get('pending_activation') else 'Deactivated' if r.status=='Inactive' else r.status or '—'}}</td>
+      {% set account_status = 'Pending activation' if otp_enabled and email_record.get('pending_activation') else 'Deactivated' if r.status=='Inactive' else r.status %}
+      <td>{% if account_status %}<span class="badge {{'success' if account_status=='Active' else 'warning' if account_status=='Pending activation' else ''}}">{{account_status}}</span>{% else %}—{% endif %}</td>
       {% if email_recovery_enabled or otp_enabled %}
       <td class="user-recovery-cell">
         {% if not recovery_ready %}
