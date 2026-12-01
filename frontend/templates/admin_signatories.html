@@ -60,7 +60,27 @@
 {% endif %}
 </section>
 <section class="card signatory-fields"><h3 class="approved-card-heading">{{icon("document")}} Document signing fields</h3>
-<div class="table-scroll signatory-fields-scroll" tabindex="0" role="region" aria-label="Document signing fields"><table class="table"><thead><tr><th scope="col">Field</th><th scope="col">Current signatory</th></tr></thead><tbody>{% for key, label in slots.items() %}{% set assigned = assignments|selectattr('slot', 'equalto', key)|first %}<tr><td>{{ label[1] }}</td><td>{% if assigned %}<strong>{{ assigned.full_name }}</strong><br>{{ assigned.position }}{% if not assigned.active %}<br><span class="badge warning">Inactive · Unsigned</span>{% endif %}{% else %}<span class="badge">Unsigned</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<div class="table-scroll signatory-fields-scroll" tabindex="0" role="region" aria-label="Document signing fields">
+  <table class="table">
+    <thead><tr><th scope="col">Field</th><th scope="col">Current signatory</th></tr></thead>
+    <tbody>
+    {% for key, label in slots.items() %}
+      {% set assigned = assignments|selectattr('slot', 'equalto', key)|first %}
+      <tr>
+        <td><span class="signatory-field-text" title="{{label[1]}}">{{label[1]}}</span></td>
+        <td>
+          {% if assigned %}
+          <div class="signatory-current">
+            <span class="signatory-field-text" title="{{assigned.full_name}} · {{assigned.position}}"><strong>{{assigned.full_name}}</strong>{% if assigned.position %} · {{assigned.position}}{% endif %}</span>
+            {% if not assigned.active %}<span class="badge warning">Inactive · Unsigned</span>{% endif %}
+          </div>
+          {% else %}<span class="badge">Unsigned</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 </section>
 <section class="card signatory-assign"><h3 class="approved-card-heading">{{icon("check")}} Assign signatory to document field</h3><form method="post" action="{{ url_for('signatories.assign') }}" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{{ guard() }}
 <div class="form-field"><label>Existing document field</label><select name="slot" required>{% for key, label in slots.items() %}<option value="{{ key }}">{{ label[1] }}</option>{% endfor %}</select></div>
