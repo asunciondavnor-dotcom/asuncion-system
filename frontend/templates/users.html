@@ -19,13 +19,12 @@
       </div>
       {% endif %}
       <div class="form-field full">
-        <label for="create-password">Temporary password {{'(optional)' if otp_enabled}}</label>
+        <label for="create-password">Temporary password</label>
         <input id="create-password" name="password" type="password" minlength="12" maxlength="1024"
-          data-password-policy {{'required' if not otp_enabled}} autocomplete="new-password"
+          data-password-policy required autocomplete="new-password"
           aria-describedby="create-password-hint create-password-feedback">
         <small id="create-password-hint">{{password_short_guidance}} Expires in 24 hours.</small>
         <small id="create-password-feedback" data-password-feedback data-password-state="neutral" role="status" aria-live="polite"></small>
-        {% if otp_enabled %}<small>Leave blank to use Gmail activation.</small>{% endif %}
       </div>
       <div class="form-actions full"><button class="btn primary" type="submit">Create User</button></div>
     </form>
@@ -46,7 +45,7 @@
       <small class="full">The current password remains valid until the employee uses the temporary password and saves a new one.</small>
       <div class="form-actions full"><button class="btn primary" type="submit">Set Temporary Password</button></div>
     </form>
-    {% if otp_enabled %}<p><a href="{{url_for('account_otp.public',mode='activate')}}">Gmail activation</a> is also available for new users.</p>{% endif %}
+    {% if otp_enabled %}<p><a href="{{url_for('account_otp.public',mode='activate')}}">Gmail activation</a> is available for accounts awaiting activation.</p>{% endif %}
   </div>
 </div>
 <section class="card user-directory"><h3>Registered users</h3>

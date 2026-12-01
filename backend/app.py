@@ -4424,16 +4424,17 @@ def users():
                 except ValueError:abort(400,description='Use a valid optional Gmail address.')
             if role not in ('Staff', 'Inspector'):
                 abort(400,description='Only Staff and Inspector accounts may be created.')
+            password_problem = account_management.password_issue(password) if password else 'Enter a temporary password.'
             if (not 3 <= len(username) <= 80 or any(ord(c) < 32 for c in username)):
                 flash('Use a username of 3 to 80 characters without control characters.','error')
-            elif (password or not account_otp.enabled()) and account_management.password_issue(password):
-                flash(account_management.password_issue(password),'error')
+            elif password_problem:
+                flash(password_problem,'error')
             elif q('select id from users where username=?', (username,), one=True):
                 flash('That username already exists.')
             else:
                 from werkzeug.exceptions import HTTPException
                 try:
-                    temporary_hash=generate_password_hash(password,method='scrypt') if password else None
+                    temporary_hash=generate_password_hash(password,method='scrypt')
                     create_user_account(username,generate_password_hash(secrets.token_urlsafe(48)),role,
                                         email=email,temporary_hash=temporary_hash)
                 except HTTPException as error:
@@ -4449,10 +4450,7 @@ def users():
                         return redirect(url_for('users'))
                     return account_management.failure_response(error, 'create',api=globals(),username=username)
                 flash(f'User {username} created.')
-                if temporary_hash:
-                    flash('Share the temporary password privately. It expires in 24 hours and must be replaced at sign-in.','info')
-                elif account_otp.enabled():
-                    flash('Account is inactive pending Gmail activation. The employee requests an activation code and creates their own password.','info')
+                flash('Share the temporary password privately. It expires in 24 hours and must be replaced at sign-in.','info')
         elif action == 'check_gmail_delivery':
             target = request.form.get('user_id','')
             if not (account_otp.enabled() or account_recovery.enabled()):
