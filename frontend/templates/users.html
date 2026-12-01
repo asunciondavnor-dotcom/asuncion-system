@@ -5,8 +5,8 @@
 {% block content %}
 <script type="application/json" id="employee-password-policy">{{ password_client_policy()|tojson }}</script>
 <div class="toolbar user-directory-toolbar"><h2>User Management</h2><a class="btn" href="{{ url_for('signatories.index') }}">Authorized Signatories</a></div>
-<div class="grid grid-2 user-columns">
-  <div class="card"><h3>Create User</h3>
+<section class="card user-create-card" aria-labelledby="create-user-title">
+    <h3 id="create-user-title">Create User</h3>
     <form method="post" class="form-grid" data-confirm="Create this system user?">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
       <input type="hidden" name="action" value="create">
@@ -24,26 +24,7 @@
       </div>
       <div class="form-actions full"><button class="btn primary" type="submit">Create User</button></div>
     </form>
-  </div>
-  <div class="card"><h3>Set Temporary Password</h3>
-    <form method="post" class="form-grid" data-confirm="Issue a temporary password for this employee?">
-      <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-      <input type="hidden" name="action" value="reset_password">
-      <div class="form-field full"><label>Employee<select name="user_id" required><option value="">Select user</option>
-        {% for r in rows if r.role in ['Staff','Inspector'] %}
-          {% if r.status=='Active' or recovery_accounts.get(r.id|string,{}).get('pending_activation') %}
-          <option value="{{r.id}}">{{r.username}} — {{r.role}}</option>
-          {% endif %}
-        {% endfor %}
-      </select></label></div>
-      <div class="form-field full"><label for="reset-password">Temporary password</label>{{password_field('reset-password', 'password', 'new-password', minimum=12, policy=true)}}<small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></div>
-      <div class="form-field full"><label>Your Admin password{{password_field('reset-admin-current', 'current_password')}}</label></div>
-      <small class="full">The current password remains valid until the employee uses the temporary password and saves a new one.</small>
-      <div class="form-actions full"><button class="btn primary" type="submit">Set Temporary Password</button></div>
-    </form>
-    {% if otp_enabled %}<p><a href="{{url_for('account_otp.public',mode='activate')}}">Gmail activation</a> is available for accounts awaiting activation.</p>{% endif %}
-  </div>
-</div>
+</section>
 <section class="card user-directory"><h3>Registered users</h3>
 <form method="get" class="filters record-filter-controls" data-auto-filters data-record-navigation aria-label="User account filters"><input type="hidden" name="_nav" value="{{navigation_token()}}">
 <label>Find accounts<span class="record-filter-search-field">{{aoq_icon('search')}}<input type="search" name="q" value="{{user_filters.q}}" maxlength="160" aria-label="Search user accounts" placeholder="Username or full name"></span></label>

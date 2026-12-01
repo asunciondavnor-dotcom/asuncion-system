@@ -4381,8 +4381,7 @@ def users():
         return guard
     if request.method == 'POST':
         action = request.form.get('action') or 'create'
-        allowed = {'create': {'username','password','role','email'},
-                   'reset_password': {'user_id','password','current_password'}, 'deactivate': {'user_id','reason'},
+        allowed = {'create': {'username','password','role','email'}, 'deactivate': {'user_id','reason'},
                    'check_gmail_delivery': {'user_id'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
                 or request.files or any(len(request.form.getlist(key)) != 1 for key in request.form)):
@@ -4449,23 +4448,6 @@ def users():
             except Exception as error:
                 return account_management.failure_response(error, 'deactivate')
             flash('Employee account deactivated. Existing records were preserved and sessions revoked.','success')
-        elif action == 'reset_password':
-            user_id = request.form.get('user_id','')
-            if not re.fullmatch(r'[1-9][0-9]{0,17}',user_id):
-                abort(400,description='Select a valid employee account.')
-            password = request.form.get('password') or ''
-            if account_management.password_issue(password):
-                flash(account_management.password_issue(password),'error')
-            else:
-                with account_profiles.connection(globals(),write=True) as (con,uid):
-                    actor=con.execute('select password from users where id=?',(uid,)).fetchone()
-                    current=request.form.get('current_password','')
-                    if not actor or len(current)>1024 or not check_password_hash(actor['password'],current):
-                        flash('Your Admin password is incorrect.','error')
-                        return redirect(url_for('users'))
-                    account_management.set_temporary_password(con,int(user_id),
-                        generate_password_hash(password,method='scrypt'))
-                flash('Temporary password set. Share it privately. It expires in 24 hours.','success')
         return redirect(url_for('users'))
     filters={key:request.args.get(key,'').strip() for key in ('q','role','status','sort','page')}
     filters['sort']=filters['sort'] or 'username';filters['page']=filters['page'] or '1'

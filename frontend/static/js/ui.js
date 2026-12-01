@@ -2,6 +2,30 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+
+  // Account dialogs can be replaced by live updates. Listen at the document.
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('button[data-password]');
+    if (!button) return;
+    const input = $(button.dataset.password);
+    if (!input || input.disabled) return;
+    event.preventDefault();
+    const visible = input.type === 'password';
+    const action = visible ? 'Hide password' : 'Show password';
+    const show = button.querySelector('[data-password-show]');
+    const hide = button.querySelector('[data-password-hide]');
+    input.type = visible ? 'text' : 'password';
+    if (show && hide) {
+      show.hidden = visible;
+      hide.hidden = !visible;
+    } else {
+      button.textContent = visible ? 'Hide' : 'Show';
+    }
+    button.title = action;
+    button.setAttribute('aria-label', action);
+    button.setAttribute('aria-pressed', String(visible));
+  });
+
   const sidebar = $('sideNav'), toggle = $('navToggle'), edge = $('navEdge');
 
   // Local date/time display. No network request is used.
@@ -113,26 +137,6 @@
   document.addEventListener('input', e => { if (e.target.matches('textarea[data-grow]')) grow(e.target); });
   window.addEventListener('resize', () => window.resizeEditorFields());
   window.resizeEditorFields();
-  document.querySelectorAll('[data-password]').forEach(button => {
-    button.addEventListener('click', () => {
-      const input = $(button.dataset.password);
-      if (!input) return;
-      const visible = input.type === 'password';
-      const action = visible ? 'Hide password' : 'Show password';
-      const show = button.querySelector('[data-password-show]');
-      const hide = button.querySelector('[data-password-hide]');
-      input.type = visible ? 'text' : 'password';
-      if (show && hide) {
-        show.hidden = visible;
-        hide.hidden = !visible;
-      } else {
-        button.textContent = visible ? 'Hide' : 'Show';
-      }
-      button.title = action;
-      button.setAttribute('aria-label', action);
-      button.setAttribute('aria-pressed',String(visible));
-    });
-  });
   // Keep tables contained on narrow viewports; retain native table semantics.
   document.querySelectorAll('table.table').forEach(table => {
     if (!table.closest('.table-scroll,.review-table-wrap')) {

@@ -239,6 +239,7 @@
 /* Keep account actions compact in the directory and place editing in dialogs. */
 .user-directory-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .user-directory-toolbar h2 { margin: 0; }
+.user-create-card { width: min(100%, 46rem); margin-inline: auto; }
 .user-directory { margin-top: 18px; }
 .user-directory tbody th { position: static; font-weight: 650; text-align: left; }
 .user-recovery-cell { min-width: 12rem; }
