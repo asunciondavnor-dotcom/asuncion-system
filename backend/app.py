@@ -356,34 +356,17 @@ def is_admin():
     return current_role().lower() == 'admin'
 
 
-WORKFLOW_PERMISSIONS = {
-    'ppmp': 'Approve PPMP',
-    'app': 'Approve APP',
-    'pr': 'Approve PR',
-    'aoq': 'Approve AOQ',
-    'po': 'Approve PO',
-    'verification': 'Approve PR–PO verification',
-    'iar_accept': 'Confirm IAR acceptance',
-}
-
-
-def staff_permissions():
-    if not hasattr(g, 'staff_workflow_permissions'):
-        g.staff_workflow_permissions = {
-            row['permission'] for row in q(
-                'select permission from psms_workflow.staff_permissions where user_id=?',
-                (session['user_id'],))
-        }
-    return g.staff_workflow_permissions
+WORKFLOW_APPROVALS = frozenset({'ppmp', 'app', 'pr', 'aoq', 'po', 'verification', 'iar_accept'})
 
 
 def can_authorize(permission):
-    return is_admin() or (current_role() == 'Staff' and permission in staff_permissions())
+    return (session.get('logged_in') is True and session.get('role') in ('Admin', 'Staff')
+            and permission in WORKFLOW_APPROVALS)
 
 
 def require_authority(permission):
     if not can_authorize(permission):
-        abort(403, description='Your account is not assigned this workflow approval.')
+        abort(403, description='This workflow approval requires the Staff or Administrator role.')
 
 
 @app.context_processor
@@ -4400,10 +4383,9 @@ def users():
         action = request.form.get('action') or 'create'
         allowed = {'create': {'username','password','role','email'},
                    'reset_password': {'user_id','password','current_password'}, 'deactivate': {'user_id','reason'},
-                   'workflow_permissions': {'user_id','permission'}, 'check_gmail_delivery': {'user_id'}}
+                   'check_gmail_delivery': {'user_id'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
-                or request.files or any(len(request.form.getlist(key)) != 1
-                    for key in request.form if key != 'permission' or action != 'workflow_permissions')):
+                or request.files or any(len(request.form.getlist(key)) != 1 for key in request.form)):
             abort(400, description='Submit only the fields for the selected account operation.')
         if action == 'create':
             username = (request.form.get('username') or '').strip()
@@ -4453,20 +4435,6 @@ def users():
                 if error.code != 503:
                     raise
                 flash('Gmail delivery status is temporarily unavailable.','error')
-        elif action == 'workflow_permissions':
-            target = request.form.get('user_id', '')
-            permissions = request.form.getlist('permission')
-            if (not re.fullmatch(r'[1-9][0-9]{0,17}', target)
-                    or not set(permissions) <= WORKFLOW_PERMISSIONS.keys()
-                    or len(permissions) != len(set(permissions))):
-                abort(400, description='Choose valid workflow permissions for one Staff account.')
-            try:
-                with durable_ocr.transaction(globals()) as (con, _):
-                    con.execute('select psms_workflow.set_staff_permissions_v1(?, ?::text[])',
-                                (int(target), permissions))
-            except Exception as error:
-                return workflow_error(error, 'users')
-            flash('Workflow permissions updated.')
         elif action == 'deactivate':
             target = request.form.get('user_id','')
             if not re.fullmatch(r'[1-9][0-9]{0,17}',target):
@@ -4529,12 +4497,7 @@ def users():
             except Exception:
                 gmail_delivery_ready=False
                 app.logger.warning('Gmail delivery metadata unavailable')
-    grants = {}
-    for grant in q('select user_id, permission from psms_workflow.staff_permissions where user_id=any(?::bigint[])',
-                   ([row['id'] for row in rows],)):
-        grants.setdefault(grant['user_id'], set()).add(grant['permission'])
     response=app.make_response(render_template('users.html', active='users', rows=rows, title='User Accounts & Roles',
-                           workflow_permissions=WORKFLOW_PERMISSIONS, workflow_grants=grants,
                            gmail_delivery=gmail_delivery, gmail_delivery_ready=gmail_delivery_ready,
                            gmail_delivery_labels=account_recovery.DELIVERY_LABELS,
                            recovery_accounts=recovery_accounts,recovery_ready=recovery_ready,user_filters=filters,user_count=total))

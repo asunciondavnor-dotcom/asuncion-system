@@ -57,6 +57,10 @@ TOLERANCE_ROUTINE_MD5={
  'approve_tolerated_pr_po_v4':'faf7042f18143cdf23b01d3774b30e2b',
  'approve_reviewed_pr_po_v4':'5eef2d7b2e84d32e1ae1a4630cf70057',
  'lock_po_for_workflow_v4':'cebda6b491a15e82be49b821eb7a8f71'}
+# Accept the reviewed role-based definitions during the database rollout.
+ROLE_APPROVAL_ROUTINE_MD5={
+ 'approve_tolerated_pr_po_v4':'3a54716f01bdc59ad071457e5cf7b0c2',
+ 'review_approved_pr_po_verification_v2':'976faf9e3ba0669b9aa20c8a9f6d4202'}
 RPC['approve_reviewed_pr_po_v4']=TOLERANCE_ROUTINES['approve_reviewed_pr_po_v4']
 RPC['refresh_pr_po_comparison_v4']=('bigint','jsonb','boolean')
 REFRESH_ROUTINE_MD5='a4a3cca709023a74e4a87e670da5213d'
@@ -371,7 +375,7 @@ def replacement_contract_ready(api,*,relationship_review=False):
           and not r.rolcanlogin and not r.rolsuper and not r.rolbypassrls
           and 'row_security=on'=any(p.proconfig)
           and exists(select 1 from unnest(p.proconfig) s where replace(s,' ','')='search_path=pg_catalog,pg_temp')
-          and md5(replace(p.prosrc,chr(13)||chr(10),chr(10)))=?
+          and md5(replace(p.prosrc,chr(13)||chr(10),chr(10))) in (?,?)
           and has_function_privilege(current_user,p.oid,'EXECUTE')
           and not exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
             where a.privilege_type='EXECUTE' and a.grantee not in(p.proowner,'psms_vercel_backend'::regrole)))
@@ -380,7 +384,8 @@ def replacement_contract_ready(api,*,relationship_review=False):
             and not exists(select 1 from aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
               where a.grantee<>c.relowner and (a.grantee<>'psms_aoq_approval_owner'::regrole
                 or a.privilege_type not in ('SELECT','INSERT') or a.is_grantable))) as ready""",
-            (api_schema()+'.'+name+'('+','.join(RPC[name])+')',digest)).fetchone()
+            (api_schema()+'.'+name+'('+','.join(RPC[name])+')',
+             digest,ROLE_APPROVAL_ROUTINE_MD5.get(name,digest))).fetchone()
         return bool(row and row.get('ready') is True)
     except Exception:return False
     finally:
@@ -432,12 +437,13 @@ def tolerance_contract_ready(api):
         for name,kinds in TOLERANCE_ROUTINES.items():
             public=name in ('approve_reviewed_pr_po_v4','lock_po_for_workflow_v4')
             definer=name!='require_ten_percent_review_v4'
+            digest=TOLERANCE_ROUTINE_MD5[name]
             row=con.execute("""select exists(select 1 from pg_proc p join pg_roles r on r.oid=p.proowner
               where p.oid=to_regprocedure(?) and r.rolname='psms_aoq_approval_owner' and p.prosecdef=?
               and not r.rolcanlogin and not r.rolsuper and not r.rolbypassrls
               and 'row_security=on'=any(p.proconfig)
               and exists(select 1 from unnest(p.proconfig) s where replace(s,' ','')='search_path=pg_catalog,pg_temp')
-              and md5(replace(p.prosrc,chr(13)||chr(10),chr(10)))=?
+              and md5(replace(p.prosrc,chr(13)||chr(10),chr(10))) in (?,?)
               and has_function_privilege('psms_vercel_backend',p.oid,'EXECUTE')=?
               and has_function_privilege(current_user,p.oid,'EXECUTE')=?
               and not exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
@@ -446,7 +452,8 @@ def tolerance_contract_ready(api):
                    and (not ? or a.grantee<>'psms_vercel_backend'::regrole)
                    and (not ? or a.grantee<>'psms_workflow_owner'::regrole))))) ready""",
                 ('psms_aoq_api.'+name+'('+','.join(kinds)+')',definer,
-                 TOLERANCE_ROUTINE_MD5[name],public,public,public,name=='lock_po_for_workflow_v4')).fetchone()
+                 digest,ROLE_APPROVAL_ROUTINE_MD5.get(name,digest),
+                 public,public,public,name=='lock_po_for_workflow_v4')).fetchone()
             if not row or row.get('ready') is not True:return False
         ready=True
         return True
