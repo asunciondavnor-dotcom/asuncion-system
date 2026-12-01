@@ -1,6 +1,6 @@
 {% from 'ui.html' import icon %}
 {% set heading = {'forgot':'Forgot Password','activate':'Set up your account','verify':'Verify your Gmail','temporary':'Choose your password'}[kind] %}
-{% set intro = {'forgot':'Request a verification code to reset your password.','activate':'Verify your Gmail address and create your first password.','verify':'Confirm ownership of your registered Gmail address.','temporary':'Replace your temporary password before signing in.'}[kind] %}
+{% set intro = {'forgot':'Request a verification code to reset your password.','activate':'Verify your Gmail address and create your first password.','verify':'Confirm ownership of your registered Gmail address.','temporary':'Enter your temporary password and the Gmail address registered by your Admin. Then choose a new password.'}[kind] %}
 {% macro request_form() %}
 <form method="post" class="recovery-form">
   <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
@@ -37,6 +37,8 @@
       {% if kind=='temporary' %}
         <form method="post" class="recovery-form">
           <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+          <label>Current temporary password<input name="current_password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" required></label>
+          <label>Registered Gmail<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Enter your registered Gmail" required></label>
           <label>New password<input name="new_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" data-password-policy required><small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
           <label>Confirm new password<input name="confirm_password" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label>
           <button type="submit" class="btn primary">Save new password</button>

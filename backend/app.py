@@ -4416,12 +4416,8 @@ def users():
             password = request.form.get('password') or ''
             role = (request.form.get('role') or 'Staff').strip()
             email=request.form.get('email','').strip() or None
-            if account_otp.enabled() and not email:
-                abort(400,description='A registered Gmail address is required.')
-            if email is not None:
-                if not (account_recovery.enabled() or account_otp.enabled()):abort(400,description='Email recovery is not enabled.')
-                try:email=account_recovery.normalize_email(email)
-                except ValueError:abort(400,description='Use a valid optional Gmail address.')
+            try:email=account_recovery.normalize_email(email)
+            except ValueError:abort(400,description='Enter the employee?s registered Gmail address.')
             if role not in ('Staff', 'Inspector'):
                 abort(400,description='Only Staff and Inspector accounts may be created.')
             password_problem = account_management.password_issue(password) if password else 'Enter a temporary password.'

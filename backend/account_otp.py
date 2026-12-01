@@ -201,23 +201,34 @@ def temporary():
         flash('Sign in with a current temporary password to continue.','info')
         return redirect(url_for('login'))
     if request.method=='POST':
-        fields(('new_password','confirm_password'))
+        fields(('current_password','email','new_password','confirm_password'))
+        current_password=request.form.get('current_password','')
+        try:
+            email=account_recovery.normalize_email(request.form.get('email',''))
+        except ValueError:
+            email=None
         password=request.form.get('new_password','')
         error=account_management.password_issue(password)
-        if password!=request.form.get('confirm_password'):
+        if not email or not 12<=len(current_password)<=1024 or not check_password_hash(ticket['password_hash'],current_password):
+            error='Enter your current temporary password and the Gmail registered by your Admin.'
+        elif password!=request.form.get('confirm_password'):
             error='Passwords must match.'
-        elif not error and check_password_hash(ticket['password_hash'],password):
+        elif not error and password==current_password:
             error='Choose a different password from the temporary password.'
         if error:
             flash(error,'error')
         else:
             with transaction() as con:
-                row=con.execute('select psms_accounts.temporary_password_finish_v1(?,?::uuid,?) as changed',
-                    (ticket['user_id'],ticket['revision'],generate_password_hash(password,method='scrypt'))).fetchone()
-            session.clear()
-            flash('Your password was saved. Sign in with your new password.' if row and row['changed'] else
-                  'The temporary password expired or changed. Sign in again.','success' if row and row['changed'] else 'error')
-            return redirect(url_for('login'))
+                row=con.execute('select psms_accounts.temporary_password_finish_v2(?,?::uuid,?,?) as outcome',
+                    (ticket['user_id'],ticket['revision'],generate_password_hash(password,method='scrypt'),email)).fetchone()
+            outcome=(row or {}).get('outcome')
+            if outcome=='gmail_mismatch':
+                flash('Enter the Gmail address registered by your Admin.','error')
+            else:
+                session.clear()
+                flash('Your password was saved. Sign in with your new password.' if outcome=='saved' else
+                      'The temporary password expired or changed. Sign in again.','success' if outcome=='saved' else 'error')
+                return redirect(url_for('login'))
     return protected('account_otp.html',kind='temporary',pending=False)
 
 

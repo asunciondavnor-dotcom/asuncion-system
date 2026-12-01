@@ -12,12 +12,10 @@
       <input type="hidden" name="action" value="create">
       <div class="form-field"><label>Username<input name="username" minlength="3" required></label></div>
       <div class="form-field"><label>Role<select name="role"><option>Staff</option><option>Inspector</option></select></label></div>
-      {% if email_recovery_enabled or otp_enabled %}
       <div class="form-field full">
-        <label>{{'Registered Gmail' if otp_enabled else 'Recovery Gmail (optional)'}}<input type="email" name="email" maxlength="254" autocomplete="email" {{'required' if otp_enabled}}></label>
-        <small>The user verifies this address before using password recovery.</small>
+        <label>Registered Gmail<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
+        <small>The employee enters this address when replacing their temporary password.</small>
       </div>
-      {% endif %}
       <div class="form-field full">
         <label for="create-password">Temporary password</label>
         <input id="create-password" name="password" type="password" minlength="12" maxlength="1024"
