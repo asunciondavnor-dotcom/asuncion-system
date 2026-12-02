@@ -24,22 +24,52 @@ function renderDashboard() {
     for (let i=0; i<=4; i++) {
       const y = floor - (floor-top)*i/4;
       root.append(el('line', {x1:left,y1:y,x2:right,y2:y,stroke:'#edf1f6','stroke-width':1}));
-      root.append(el('text', {x:left-8,y:y+3,'text-anchor':'end',fill:'#172061','font-size':10},i*step));
+      root.append(el('text', {x:left-7,y:y+4,'text-anchor':'end',fill:'#243149','font-size':11,'font-weight':650},i*step));
     }
     return {left,right,floor,top,cap};
   }
-  function bars(id, rows, width, height, palette) {
+  function bars(id, rows, minWidth, palette) {
+    const container = document.getElementById(id);
+    const width = Math.max(minWidth,container.clientWidth);
+    const height = container.clientHeight;
     const root = svg(id,width,height,rows.map(r=>`${r.label}: ${r.count}${r.kind ? ' '+r.kind : ''}`).join('; '));
     const a = axes(root,Math.max(0,...rows.map(r=>r.count)),width,height,25);
     const slot = (a.right-a.left)/rows.length;
     rows.forEach((r,i) => {
-      const h = (a.floor-a.top)*r.count/a.cap, x = a.left+slot*i+slot*.17;
-      const rect = el('rect', {x,y:a.floor-h,width:slot*.66,height:h,rx:2,fill:palette[i%palette.length]});
+      const h = (a.floor-a.top)*r.count/a.cap, x = a.left+slot*i+slot*.11;
+      const rect = el('rect', {x,y:a.floor-h,width:slot*.78,height:h,rx:4,fill:palette[i%palette.length]});
       rect.append(el('title', {},`${r.label}: ${r.count}${r.kind ? ' '+r.kind : ''}`)); root.append(rect);
-      root.append(el('text',{x:x+slot*.33,y:a.floor-h-5,'text-anchor':'middle',fill:'#090f50','font-size':11,'font-weight':700},r.count));
-      root.append(el('text',{x:x+slot*.33,y:a.floor+17,'text-anchor':'middle',fill:'#172061','font-size':rows.length>4?10:9},r.label));
+      root.append(el('text',{x:x+slot*.39,y:a.floor-h-4,'text-anchor':'middle',fill:'#10182a','font-size':14,'font-weight':750},r.count));
+      root.append(el('text',{x:x+slot*.39,y:a.floor+17,'text-anchor':'middle',fill:'#18233a','font-size':11,'font-weight':650},r.label));
     });
   }
+  const currentMonths = months.slice(0,d.monthly_totals.length);
+  const kpiSeries = [
+    currentMonths.map((label,i)=>({label,count:d.monthly.PPMP[i]})).slice(-6),
+    d.pending,
+    d.pipeline.filter(row=>row.label!=='Inventory').map(row=>({
+      label:row.label,count:d.statuses[row.label].find(status=>status.label==='Approved')?.count || 0
+    })),
+    d.inventory.low_by_category
+  ];
+  const kpiSeriesLabels = ['PPMP records added by month','Pending reviews by module','Approved documents by module','Low-stock items by category'];
+  document.querySelectorAll('[data-kpi-chart]').forEach(node=>{
+    const index = Number(node.dataset.kpiChart);
+    const series = kpiSeries[index];
+    const summary = series.map(({label,count})=>`${label}: ${count}`).join('; ');
+    const title = `${kpiSeriesLabels[index]}${summary ? '. '+summary : ': none'}`;
+    node.title = title;
+    node.replaceChildren();
+    const peak = Math.max(0,...series.map(row=>row.count));
+    if (!peak) return;
+    const graph = el('svg',{viewBox:'0 0 70 35',role:'img','aria-label':title});
+    const barWidth = 70/series.length;
+    series.forEach(({count},i)=>{
+      const height = 34*count/peak;
+      graph.append(el('rect',{x:i*barWidth,y:35-height,width:Math.max(1,barWidth-2),height,rx:1,fill:'#76d89d'}));
+    });
+    node.append(graph);
+  });
   function donut(id, rows, percentagesOnly = false) {
     const total = rows.reduce((s,r)=>s+r.count,0), chart = document.getElementById(id+'-chart');
     let angle = 0;
@@ -65,11 +95,11 @@ function renderDashboard() {
   const drawPipeline = () => {
     const rows = pipelinePeriod.value === 'year'
       ? d.pipeline.map(row => ({...row, count:row.year_count})) : d.pipeline;
-    bars('pipeline-chart',rows,620,136,colors);
+    bars('pipeline-chart',rows,450,colors);
   };
   pipelinePeriod.onchange = drawPipeline;
   drawPipeline();
-  bars('nlp-chart',d.nlp,480,132,d.nlp.map(r=>r.color));
+  bars('nlp-chart',d.nlp,335,d.nlp.map(r=>r.color));
   const statusModule = document.getElementById('status-module');
   statusModule.onchange = () => donut('status',d.statuses[statusModule.value] || d.statuses.all);
   statusModule.onchange();
@@ -80,9 +110,10 @@ function renderDashboard() {
     ? `${d.monthly_summary.peak_month} · ${d.monthly_summary.peak}` : '—';
 
   const added = d.inventory.added;
-  const trend = svg('inventory-trend',275,100,
+  const trendWidth = Math.max(245,document.getElementById('inventory-trend').clientWidth);
+  const trend = svg('inventory-trend',trendWidth,92,
     `Inventory records added in ${d.year}: ${added.map((value,i)=>`${months[i]} ${value}`).join('; ')}`);
-  const trendAxes = axes(trend,Math.max(...added),275,100,22);
+  const trendAxes = axes(trend,Math.max(...added),trendWidth,92,22);
   const trendPoints = added.map((count,i) => [
     trendAxes.left + (trendAxes.right-trendAxes.left)*(i+.5)/added.length,
     trendAxes.floor - (trendAxes.floor-trendAxes.top)*count/trendAxes.cap
@@ -97,8 +128,9 @@ function renderDashboard() {
   // Flask JSON sorts object keys; preserve the approved series/legend order.
   const monthlyEntries=['PPMP','APP','PR','PO','Others'].map(key=>[key,d.monthly[key]]);
   const totals=d.monthly_totals;
-  const chart=svg('monthly-chart',480,126,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
-  const a=axes(chart,Math.max(...totals),480,126,22), slot=(a.right-a.left)/12;
+  const monthWidth=Math.max(285,document.getElementById('monthly-chart').clientWidth);
+  const chart=svg('monthly-chart',monthWidth,114,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
+  const a=axes(chart,Math.max(...totals),monthWidth,114,22), slot=(a.right-a.left)/12;
   const legend = document.getElementById('monthly-legend');
   legend.replaceChildren();
   monthlyEntries.forEach(([label,values],series)=>{
@@ -113,6 +145,17 @@ function renderDashboard() {
       chart.append(marker);
     });
   });
+  const totalPoints=totals.map((value,i)=>[a.left+slot*(i+.5),a.floor-(a.floor-a.top)*value/a.cap]);
+  chart.append(el('polyline',{points:totalPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12834c','stroke-width':2.5,'stroke-dasharray':'4 2'}));
+  totalPoints.forEach(([x,y],i)=>{
+    const marker=el('circle',{cx:x,cy:y,r:2.8,fill:'#fff',stroke:'#12834c','stroke-width':1.5});
+    marker.append(el('title',{},`${months[i]} total: ${totals[i]}`));
+    chart.append(marker);
+  });
+  if (d.monthly_summary.peak) {
+    const [x,y]=totalPoints[totals.indexOf(d.monthly_summary.peak)];
+    chart.append(el('text',{x,y:Math.max(11,y-6),'text-anchor':'middle',fill:'#125a35','font-size':12,'font-weight':750},d.monthly_summary.peak));
+  }
   months.forEach((month,i)=>chart.append(el('text',{x:a.left+slot*(i+.5),y:a.floor+16,'text-anchor':'middle','font-size':9,fill:'#172061'},month)));
   const all=document.getElementById('show-all-reviews');
   function showReviews(e) {e?.preventDefault(); const more=document.getElementById('more-reviews');if(more){more.hidden=!more.hidden;all?.setAttribute('aria-expanded',String(!more.hidden));}}
@@ -124,3 +167,8 @@ function renderDashboard() {
 }
 renderDashboard();
 document.addEventListener('psms:dashboard-data',renderDashboard);
+let dashboardResize;
+window.addEventListener('resize',()=>{
+  cancelAnimationFrame(dashboardResize);
+  dashboardResize=requestAnimationFrame(renderDashboard);
+});

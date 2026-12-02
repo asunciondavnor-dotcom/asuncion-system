@@ -94,7 +94,7 @@ def build_dashboard(query, today=None):
     inventory = [dict(r) for r in query('select category, qty, created_at from inventory')]
     inventory_added = [0] * today.month
     stock = Counter({'In Stock': 0, 'Low Stock': 0, 'Out of Stock': 0})
-    categories = Counter()
+    categories, low_by_category = Counter(), Counter()
     for row in inventory:
         created = timestamp(row.get('created_at'))
         if created and created <= today and created.year == today.year:
@@ -106,7 +106,10 @@ def build_dashboard(query, today=None):
         if not math.isfinite(qty):
             qty = 0
         stock['Out of Stock' if qty <= 0 else 'Low Stock' if qty <= 5 else 'In Stock'] += 1
-        categories[str(row.get('category') or '').strip() or 'Not recorded'] += 1
+        category = str(row.get('category') or '').strip() or 'Not recorded'
+        categories[category] += 1
+        if 0 < qty <= 5:
+            low_by_category[category] += 1
     pipeline.append(dict(label='Inventory', count=len(inventory), year_count=sum(inventory_added),
                          endpoint='inventory', kind='inventory records'))
     nlp = Counter({key: 0 for key in ('Acceptable', 'Needs Review', 'Needs Recanvass', 'Reject')})
@@ -140,7 +143,8 @@ def build_dashboard(query, today=None):
         statuses={key: segments(counts, STATUS_COLORS) for key, counts in statuses.items()},
         inventory=dict(total=len(inventory), added=inventory_added,
                        stock=segments(stock, {'In Stock': '#22a568', 'Low Stock': '#ffbf32', 'Out of Stock': '#ff4865'}),
-                       categories=segments(dict(sorted(categories.items())))),
+                       categories=segments(dict(sorted(categories.items()))),
+                       low_by_category=segments(dict(sorted(low_by_category.items())))),
         nlp=segments(nlp, dict(zip(nlp, ['#22a568', '#ffbf32', '#ffa15c', '#ff4865']))),
         ungrouped_nlp=ungrouped_nlp, monthly=monthly, monthly_totals=monthly_totals,
         monthly_summary=dict(total=sum(monthly_totals), peak=peak, peak_month=peak_month), year=today.year,

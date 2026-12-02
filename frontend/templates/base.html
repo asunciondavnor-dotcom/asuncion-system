@@ -46,7 +46,10 @@
 </aside>
 <div class="app"><main class="main">
 <header class="topbar">
-  <div class="top-left"><button class="icon-button mobile-nav-toggle" id="navToggle" aria-label="Open navigation" aria-controls="sideNav" aria-expanded="false">{{icon('menu')}}</button><strong class="page-context">{{page_title}}</strong></div>
+  <div class="top-left"><button class="icon-button mobile-nav-toggle" id="navToggle" aria-label="Open navigation" aria-controls="sideNav" aria-expanded="false">{{icon('menu')}}</button>
+    {% block page_heading %}<strong class="page-context">{{page_title}}</strong>{% endblock %}
+  </div>
+  {% block header_tools %}{% endblock %}
   <div class="top-meta">
     <span class="header-date" id="header-date">{{header_date}}</span>
     <span class="clock-pill" id="header-time" aria-live="off">--:--:-- --</span>
