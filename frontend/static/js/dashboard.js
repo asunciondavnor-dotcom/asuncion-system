@@ -4,7 +4,8 @@ function renderDashboard() {
   const source = document.getElementById('dashboard-data');
   if (!source) return;
   const d = JSON.parse(source.textContent), ns = 'http://www.w3.org/2000/svg';
-  const colors = ['#428fff','#22a568','#ffbf32','#ff9a54','#ff4865','#aa7aff','#60d6ef','#96aaba','#96aaba'];
+  const colors = ['#2678ee','#119361','#e2a400','#ed8032','#e84658','#8a56d9','#1999a6','#667586'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const el = (name, attrs = {}, text) => {
     const node = document.createElementNS(ns, name);
     Object.entries(attrs).forEach(([k,v]) => node.setAttribute(k,v));
@@ -60,35 +61,62 @@ function renderDashboard() {
     });
     if (!total) {const empty=document.createElement('li');empty.textContent='No records';legend.append(empty);}
   }
-  bars('pipeline-chart',d.pipeline,650,136,colors);
-  bars('nlp-chart',d.nlp,350,126,d.nlp.map(r=>r.color));
-  donut('status',d.statuses.all);donut('category',d.inventory.categories,true);donut('stock',d.inventory.stock,true);
-  document.getElementById('status-module').addEventListener('change',e=>donut('status',d.statuses[e.target.value]));
+  const pipelinePeriod = document.getElementById('pipeline-period');
+  const drawPipeline = () => {
+    const rows = pipelinePeriod.value === 'year'
+      ? d.pipeline.map(row => ({...row, count:row.year_count})) : d.pipeline;
+    bars('pipeline-chart',rows,620,136,colors);
+  };
+  pipelinePeriod.onchange = drawPipeline;
+  drawPipeline();
+  bars('nlp-chart',d.nlp,480,132,d.nlp.map(r=>r.color));
+  const statusModule = document.getElementById('status-module');
+  statusModule.onchange = () => donut('status',d.statuses[statusModule.value] || d.statuses.all);
+  statusModule.onchange();
+  donut('category',d.inventory.categories,true);
+  donut('pending',d.pending);
+  document.getElementById('monthly-total').textContent = d.monthly_summary.total.toLocaleString('en-US');
+  document.getElementById('monthly-peak').textContent = d.monthly_summary.peak_month
+    ? `${d.monthly_summary.peak_month} · ${d.monthly_summary.peak}` : '—';
+
+  const added = d.inventory.added;
+  const trend = svg('inventory-trend',275,100,
+    `Inventory records added in ${d.year}: ${added.map((value,i)=>`${months[i]} ${value}`).join('; ')}`);
+  const trendAxes = axes(trend,Math.max(...added),275,100,22);
+  const trendPoints = added.map((count,i) => [
+    trendAxes.left + (trendAxes.right-trendAxes.left)*(i+.5)/added.length,
+    trendAxes.floor - (trendAxes.floor-trendAxes.top)*count/trendAxes.cap
+  ]);
+  trend.append(el('polyline',{points:trendPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#118455','stroke-width':2}));
+  trendPoints.forEach(([x,y],i)=>{
+    const dot=el('circle',{cx:x,cy:y,r:3,fill:'#118455'});
+    dot.append(el('title',{},`${months[i]}: ${added[i]}`));
+    trend.append(dot,el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':8,fill:'#172061'},months[i]));
+  });
   const monthlyColors=['#428fff','#22a568','#ffbf32','#ff4865','#96aaba'];
   // Flask JSON sorts object keys; preserve the approved series/legend order.
   const monthlyEntries=['PPMP','APP','PR','PO','Others'].map(key=>[key,d.monthly[key]]);
-  const totals=Array.from({length:12},(_,i)=>Object.values(d.monthly).reduce((s,values)=>s+values[i],0));
-  const chart=svg('monthly-chart',350,112,`${d.year} documents created per month. Total line: ${totals.join(', ')}. `+Object.entries(d.monthly).map(([key,values])=>`${key}: ${values.join(', ')}`).join('; '));
-  const a=axes(chart,Math.max(...totals),350,112,22), slot=(a.right-a.left)/12, points=[];
+  const totals=d.monthly_totals;
+  const chart=svg('monthly-chart',480,126,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
+  const a=axes(chart,Math.max(...totals),480,126,22), slot=(a.right-a.left)/12;
+  const legend = document.getElementById('monthly-legend');
+  legend.replaceChildren();
   monthlyEntries.forEach(([label,values],series)=>{
-    const item=document.createElement('span'), dot=document.createElement('i');dot.className='dash-dot';dot.style.background=monthlyColors[series];item.append(dot,document.createTextNode(label));document.getElementById('monthly-legend').append(item);
-  });
-  totals.forEach((total,i)=>{
-    const x=a.left+slot*(i+.5); let base=a.floor;
-    monthlyEntries.forEach(([label,values],series)=>{
-      const h=(a.floor-a.top)*values[i]/a.cap;
-      const rect=el('rect',{x:x-slot*.27,y:base-h,width:slot*.54,height:h,fill:monthlyColors[series]});rect.append(el('title',{},`${label}: ${values[i]}`));chart.append(rect);base-=h;
+    const color=monthlyColors[series];
+    const item=document.createElement('span'), dot=document.createElement('i');dot.className='dash-dot';dot.style.background=color;item.append(dot,document.createTextNode(label));legend.append(item);
+    const points=values.slice(0,totals.length).map((value,i)=>[a.left+slot*(i+.5),a.floor-(a.floor-a.top)*value/a.cap]);
+    chart.append(el('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2}));
+    points.forEach(([x,y],i)=>{
+      if (!values[i]) return;
+      const marker=el('circle',{cx:x,cy:y,r:3,fill:color});
+      marker.append(el('title',{},`${months[i]} · ${label}: ${values[i]}`));
+      chart.append(marker);
     });
-    const y=a.floor-(a.floor-a.top)*total/a.cap;points.push([x,y]);
-    chart.append(el('text',{x,y:a.floor+16,'text-anchor':'middle','font-size':8,fill:'#172061'},['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]));
   });
-  chart.append(el('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#169b5d','stroke-width':2.4}));
-  points.forEach(([x,y],i)=>{const dot=el('circle',{cx:x,cy:y,r:3.3,fill:'#169b5d'});dot.append(el('title',{},`Total: ${totals[i]}`));chart.append(dot);});
+  months.forEach((month,i)=>chart.append(el('text',{x:a.left+slot*(i+.5),y:a.floor+16,'text-anchor':'middle','font-size':9,fill:'#172061'},month)));
   const all=document.getElementById('show-all-reviews');
   function showReviews(e) {e?.preventDefault(); const more=document.getElementById('more-reviews');if(more){more.hidden=!more.hidden;all?.setAttribute('aria-expanded',String(!more.hidden));}}
-  all?.setAttribute('aria-controls','more-reviews');all?.setAttribute('aria-expanded','false');if(all)all.onclick=showReviews;
-  const viewAll=document.querySelector('#pending-reviews .dash-heading>a');
-  viewAll.href='#pending-reviews';viewAll.onclick=e=>{if(all)showReviews(e);};
+  if(all)all.onclick=showReviews;
   document.querySelectorAll('.dash-table-scroll').forEach(wrap=>{
     wrap.tabIndex=0;wrap.setAttribute('role','region');
     wrap.setAttribute('aria-label',wrap.closest('.dash-panel').querySelector('h3').textContent.trim()+' table; scroll for more columns');

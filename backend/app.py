@@ -2460,10 +2460,7 @@ def dashboard():
         workflow_unavailable = True
     dashboard_data = build_dashboard(q)
     return render_template('dashboard.html', active='dashboard', title='Dashboard',
-                           dashboard_data=dashboard_data,
-                           workflow_unavailable=workflow_unavailable,
-                           municipal_banner_available=os.path.isfile(os.path.join(
-                               app.static_folder, 'images', 'asuncion_municipal.jpg')))
+                           dashboard_data=dashboard_data, workflow_unavailable=workflow_unavailable)
 
 @app.route('/excel-status')
 def excel_status():
