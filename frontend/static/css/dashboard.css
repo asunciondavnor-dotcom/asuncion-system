@@ -1,8 +1,6 @@
 /* Admin dashboard layout and data displays. */
 body.approved-dashboard .content { padding: 5px 14px 12px; background: #f2f6fb; color: #121a30; }
 body.approved-dashboard .topbar { min-height: 60px; padding: 4px 18px; gap: 18px; }
-.approved-dashboard .sidebar .nav a.active { background: linear-gradient(100deg, #148942, #117638); color: #fff; }
-.approved-dashboard .sidebar .nav a.active .active-dot { display: none; }
 .approved-dashboard .clock-pill { background: #e2f7e7; color: #126335; }
 .approved-dashboard .header-date { color: #17294b; font-weight: 650; }
 .dash-title h1 { color: #07572f; font-size: 1.85rem; line-height: 1; margin: 0; letter-spacing: -.035em; }
