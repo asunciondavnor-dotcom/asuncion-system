@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'procurement_ui.html' import aoq_icon %}
-{% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/dashboard.css',v='overview-6')}}">{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/dashboard.css',v='overview-7')}}">{% endblock %}
 {% block page_heading %}
 <div class="dash-title">
   <h1>Dashboard</h1>
@@ -52,4 +52,4 @@
 </div>
 <script type="application/json" id="dashboard-data">{{d|tojson}}</script>
 {% endblock %}
-{% block scripts %}<script defer src="{{url_for('static',filename='js/dashboard.js',v='overview-4')}}"></script>{% endblock %}
+{% block scripts %}<script defer src="{{url_for('static',filename='js/dashboard.js',v='overview-7')}}"></script>{% endblock %}

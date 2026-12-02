@@ -1,8 +1,55 @@
 /* Offline charts. No dependencies, network requests, or generated sample values. */
+const dashboardTooltip = document.createElement('div');
+dashboardTooltip.className = 'dash-chart-tooltip';
+dashboardTooltip.hidden = true;
+dashboardTooltip.setAttribute('aria-hidden', 'true');
+document.body.append(dashboardTooltip);
+
+function chartDetail(element, text, keyboard = true) {
+  element.dataset.chartDetail = text;
+  if (keyboard) {
+    element.setAttribute('tabindex', '0');
+    element.setAttribute('role', 'img');
+    element.setAttribute('aria-label', text.replaceAll('\n', '. '));
+  }
+  return element;
+}
+
+function showChartDetail(event) {
+  const mark = event.target.closest('[data-chart-detail]');
+  dashboardTooltip.hidden = !mark;
+  if (!mark) return;
+  dashboardTooltip.textContent = mark.dataset.chartDetail;
+  const bounds = mark.getBoundingClientRect();
+  const x = event.type === 'focusin' ? bounds.left : event.clientX;
+  const y = event.type === 'focusin' ? bounds.bottom : event.clientY;
+  const gap = 8;
+  const width = dashboardTooltip.offsetWidth;
+  const height = dashboardTooltip.offsetHeight;
+  dashboardTooltip.style.left = `${Math.max(gap, Math.min(x + gap, innerWidth - width - gap))}px`;
+  const top = y + gap + height <= innerHeight ? y + gap : y - height - gap;
+  dashboardTooltip.style.top = `${Math.max(gap, top)}px`;
+}
+
+function hideChartDetail() {
+  dashboardTooltip.hidden = true;
+}
+
+const dashboardLayout = document.querySelector('.dash-layout');
+dashboardLayout?.addEventListener('pointermove', showChartDetail);
+dashboardLayout?.addEventListener('pointerleave', hideChartDetail);
+dashboardLayout?.addEventListener('focusin', showChartDetail);
+dashboardLayout?.addEventListener('focusout', hideChartDetail);
+window.addEventListener('wheel', hideChartDetail, { passive: true });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideChartDetail();
+});
+
 function renderDashboard() {
   'use strict';
   const source = document.getElementById('dashboard-data');
   if (!source) return;
+  hideChartDetail();
   const d = JSON.parse(source.textContent), ns = 'http://www.w3.org/2000/svg';
   const colors = ['#2678ee','#119361','#e2a400','#ed8032','#e84658','#8a56d9','#1999a6','#667586'];
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -13,8 +60,7 @@ function renderDashboard() {
     return node;
   };
   function svg(container, width, height, description) {
-    const root = el('svg', {viewBox:`0 0 ${width} ${height}`, role:'img', 'aria-label':description});
-    root.append(el('title', {}, description));
+    const root = el('svg', {viewBox:`0 0 ${width} ${height}`, role:'group', 'aria-label':description});
     document.getElementById(container).replaceChildren(root);
     return root;
   }
@@ -29,6 +75,7 @@ function renderDashboard() {
     return {left,right,floor,top,cap};
   }
   function bars(id, rows, minWidth, palette) {
+    hideChartDetail();
     const container = document.getElementById(id);
     const width = Math.max(minWidth,container.clientWidth);
     const height = container.clientHeight;
@@ -38,9 +85,20 @@ function renderDashboard() {
     rows.forEach((r,i) => {
       const h = (a.floor-a.top)*r.count/a.cap, x = a.left+slot*i+slot*.11;
       const rect = el('rect', {x,y:a.floor-h,width:slot*.78,height:h,rx:4,fill:palette[i%palette.length]});
-      rect.append(el('title', {},`${r.label}: ${r.count}${r.kind ? ' '+r.kind : ''}`)); root.append(rect);
-      root.append(el('text',{x:x+slot*.39,y:a.floor-h-4,'text-anchor':'middle',fill:'#10182a','font-size':14,'font-weight':750},r.count));
-      root.append(el('text',{x:x+slot*.39,y:a.floor+17,'text-anchor':'middle',fill:'#18233a','font-size':11,'font-weight':650},r.label));
+      const mark = chartDetail(el('g'), `${r.label}: ${r.count}${r.kind ? ' '+r.kind : ''}`);
+      mark.append(rect);
+      mark.append(el('text',{x:x+slot*.39,y:a.floor-h-4,'text-anchor':'middle',fill:'#10182a','font-size':14,'font-weight':750},r.count));
+      mark.append(el('text',{x:x+slot*.39,y:a.floor+17,'text-anchor':'middle',fill:'#18233a','font-size':11,'font-weight':650},r.label));
+      root.append(mark);
+    });
+  }
+  function monthDetails(root, points, axes, height, slot, describe) {
+    points.forEach(([x], index) => {
+      const target = el('rect', {
+        x: x - slot / 2, y: axes.top, width: slot, height: height - axes.top,
+        fill: 'transparent'
+      });
+      root.append(chartDetail(target, describe(index)));
     });
   }
   const currentMonths = months.slice(0,d.monthly_totals.length);
@@ -58,26 +116,36 @@ function renderDashboard() {
     const series = kpiSeries[index];
     const summary = series.map(({label,count})=>`${label}: ${count}`).join('; ');
     const title = `${kpiSeriesLabels[index]}${summary ? '. '+summary : ': none'}`;
-    node.title = title;
+    node.removeAttribute('title');
     node.replaceChildren();
     const peak = Math.max(0,...series.map(row=>row.count));
     if (!peak) return;
     const graph = el('svg',{viewBox:'0 0 70 35',role:'img','aria-label':title});
     const barWidth = 70/series.length;
-    series.forEach(({count},i)=>{
+    series.forEach(({label,count},i)=>{
       const height = 34*count/peak;
-      graph.append(el('rect',{x:i*barWidth,y:35-height,width:Math.max(1,barWidth-2),height,rx:1,fill:'#76d89d'}));
+      const bar = el('rect',{x:i*barWidth,y:35-height,width:Math.max(1,barWidth-2),height,rx:1,fill:'#76d89d'});
+      graph.append(chartDetail(bar, `${label}: ${count}`, false));
     });
     node.append(graph);
   });
   function donut(id, rows, percentagesOnly = false) {
+    hideChartDetail();
     const total = rows.reduce((s,r)=>s+r.count,0), chart = document.getElementById(id+'-chart');
-    let angle = 0;
-    const stops = rows.filter(r=>r.count).map(r => {
-      const start = angle; angle += r.count/total*360;
-      return `${r.color} ${start}deg ${angle}deg`;
+    const ring = el('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });
+    let offset = 0;
+    rows.filter(row => row.count > 0).forEach(row => {
+      const length = row.count / total * 100;
+      const segment = el('circle', {
+        cx: 50, cy: 50, r: 38, fill: 'none', stroke: row.color, 'stroke-width': 24,
+        pathLength: 100, 'stroke-dasharray': `${length} ${100 - length}`,
+        'stroke-dashoffset': -offset, transform: 'rotate(-90 50 50)'
+      });
+      ring.append(chartDetail(segment, `${row.label}: ${row.count} (${row.percent}%)`, false));
+      offset += length;
     });
-    chart.style.background = total ? `conic-gradient(${stops.join(',')})` : '#edf1f5';
+    chart.querySelector('svg')?.remove();
+    chart.prepend(ring);
     chart.setAttribute('aria-label',`${total} total. ${rows.map(r=>`${r.label}: ${r.count} (${r.percent}%)`).join('; ')}`);
     document.getElementById(id+'-total').textContent = total.toLocaleString('en-US');
     const legend = document.getElementById(id+'-legend'); legend.replaceChildren();
@@ -86,8 +154,10 @@ function renderDashboard() {
       dot.className='dash-dot'; dot.style.background=r.color;
       label.className='legend-label'; label.textContent=r.label;
       value.className='legend-value'; value.textContent=percentagesOnly ? `${r.percent}%` : `${r.count} (${r.percent}%)`;
-      li.title=`${r.label}: ${r.count} records (${r.percent}%)`;
       li.append(dot,label,value); legend.append(li);
+      li.tabIndex = 0;
+      li.setAttribute('aria-label', `${r.label}: ${r.count} (${r.percent}%)`);
+      chartDetail(li, li.getAttribute('aria-label'), false);
     });
     if (!total) {const empty=document.createElement('li');empty.textContent='No records';legend.append(empty);}
   }
@@ -123,9 +193,11 @@ function renderDashboard() {
   trend.append(el('polyline',{points:trendPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#118455','stroke-width':2}));
   trendPoints.forEach(([x,y],i)=>{
     const dot=el('circle',{cx:x,cy:y,r:3,fill:'#118455'});
-    dot.append(el('title',{},`${months[i]}: ${added[i]}`));
     trend.append(dot,el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':9,fill:'#172061'},months[i]));
   });
+  const trendSlot = (trendAxes.right - trendAxes.left) / added.length;
+  monthDetails(trend, trendPoints, trendAxes, trendHeight, trendSlot,
+    index => `${months[index]} ${d.year} · Inventory records added: ${added[index]}`);
   const monthlyColors=['#428fff','#22a568','#ffbf32','#ff4865','#96aaba'];
   // Flask JSON sorts object keys; preserve the approved series/legend order.
   const monthlyEntries=['PPMP','APP','PR','PO','Others'].map(key=>[key,d.monthly[key]]);
@@ -139,13 +211,14 @@ function renderDashboard() {
   legend.replaceChildren();
   monthlyEntries.forEach(([label,values],series)=>{
     const color=monthlyColors[series];
-    const item=document.createElement('span'), dot=document.createElement('i');dot.className='dash-dot';dot.style.background=color;item.append(dot,document.createTextNode(label));legend.append(item);
+    const item=document.createElement('span'), dot=document.createElement('i');dot.className='dash-dot';dot.style.background=color;item.append(dot,document.createTextNode(label));
+    const seriesTotal = values.slice(0, totals.length).reduce((sum, count) => sum + count, 0);
+    legend.append(chartDetail(item, `${label} · ${d.year}: ${seriesTotal} documents`));
     const points=values.slice(0,totals.length).map((value,i)=>[a.left+slot*(i+.5),a.floor-(a.floor-a.top)*value/a.cap]);
     chart.append(el('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2}));
     points.forEach(([x,y],i)=>{
       if (!values[i]) return;
       const marker=el('circle',{cx:x,cy:y,r:3,fill:color});
-      marker.append(el('title',{},`${months[i]} · ${label}: ${values[i]}`));
       chart.append(marker);
     });
   });
@@ -153,7 +226,6 @@ function renderDashboard() {
   chart.append(el('polyline',{points:totalPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12834c','stroke-width':2.5,'stroke-dasharray':'4 2'}));
   totalPoints.forEach(([x,y],i)=>{
     const marker=el('circle',{cx:x,cy:y,r:2.8,fill:'#fff',stroke:'#12834c','stroke-width':1.5});
-    marker.append(el('title',{},`${months[i]} total: ${totals[i]}`));
     chart.append(marker);
   });
   if (d.monthly_summary.peak) {
@@ -161,6 +233,10 @@ function renderDashboard() {
     chart.append(el('text',{x,y:Math.max(11,y-6),'text-anchor':'middle',fill:'#125a35','font-size':12,'font-weight':750},d.monthly_summary.peak));
   }
   months.forEach((month,i)=>chart.append(el('text',{x:a.left+slot*(i+.5),y:a.floor+16,'text-anchor':'middle','font-size':9,fill:'#172061'},month)));
+  monthDetails(chart, totalPoints, a, monthHeight, slot, index => [
+    `${months[index]} ${d.year} · Total: ${totals[index]}`,
+    ...monthlyEntries.map(([label, values]) => `${label}: ${values[index]}`)
+  ].join('\n'));
   const all=document.getElementById('show-all-reviews');
   function showReviews(e) {e?.preventDefault(); const more=document.getElementById('more-reviews');if(more){more.hidden=!more.hidden;all?.setAttribute('aria-expanded',String(!more.hidden));}}
   if(all)all.onclick=showReviews;

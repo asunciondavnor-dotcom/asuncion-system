@@ -61,6 +61,25 @@ body.approved-dashboard .topbar { min-height: 60px; padding: 4px 18px; gap: 18px
 .dash-donut-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }
 .status-panel .dash-donut-layout { min-height: 128px; justify-content: center; grid-template-columns: auto minmax(0, 52%); gap: 20px; }
 .dash-donut { width: 128px; aspect-ratio: 1; flex: none; border-radius: 50%; position: relative; background: #edf1f5; }
+.dash-donut > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dash-donut .donut-center { pointer-events: none; }
+.dash-layout [data-chart-detail] { cursor: crosshair; }
+.dash-layout [data-chart-detail]:focus-visible { outline: 2px solid #145439; outline-offset: 2px; }
+.dash-chart-tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: calc(100vw - 16px);
+  padding: 7px 10px;
+  color: #fff;
+  background: #17263b;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px #17263b40;
+  font-size: .8rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
 .donut-center { position: absolute; inset: 24%; border-radius: 50%; background: #fff; display: grid; align-content: center; justify-items: center; line-height: 1.15; }
 .donut-center strong { font-size: 1.35rem; }
 .donut-center span { font-size: .7rem; }
