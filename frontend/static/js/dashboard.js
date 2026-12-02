@@ -110,10 +110,12 @@ function renderDashboard() {
     ? `${d.monthly_summary.peak_month} · ${d.monthly_summary.peak}` : '—';
 
   const added = d.inventory.added;
-  const trendWidth = Math.max(245,document.getElementById('inventory-trend').clientWidth);
-  const trend = svg('inventory-trend',trendWidth,92,
+  const trendContainer = document.getElementById('inventory-trend');
+  const trendWidth = Math.max(245, trendContainer.clientWidth);
+  const trendHeight = trendContainer.clientHeight;
+  const trend = svg('inventory-trend',trendWidth,trendHeight,
     `Inventory records added in ${d.year}: ${added.map((value,i)=>`${months[i]} ${value}`).join('; ')}`);
-  const trendAxes = axes(trend,Math.max(...added),trendWidth,92,22);
+  const trendAxes = axes(trend,Math.max(...added),trendWidth,trendHeight,22);
   const trendPoints = added.map((count,i) => [
     trendAxes.left + (trendAxes.right-trendAxes.left)*(i+.5)/added.length,
     trendAxes.floor - (trendAxes.floor-trendAxes.top)*count/trendAxes.cap
@@ -122,15 +124,17 @@ function renderDashboard() {
   trendPoints.forEach(([x,y],i)=>{
     const dot=el('circle',{cx:x,cy:y,r:3,fill:'#118455'});
     dot.append(el('title',{},`${months[i]}: ${added[i]}`));
-    trend.append(dot,el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':8,fill:'#172061'},months[i]));
+    trend.append(dot,el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':9,fill:'#172061'},months[i]));
   });
   const monthlyColors=['#428fff','#22a568','#ffbf32','#ff4865','#96aaba'];
   // Flask JSON sorts object keys; preserve the approved series/legend order.
   const monthlyEntries=['PPMP','APP','PR','PO','Others'].map(key=>[key,d.monthly[key]]);
   const totals=d.monthly_totals;
-  const monthWidth=Math.max(285,document.getElementById('monthly-chart').clientWidth);
-  const chart=svg('monthly-chart',monthWidth,114,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
-  const a=axes(chart,Math.max(...totals),monthWidth,114,22), slot=(a.right-a.left)/12;
+  const monthContainer = document.getElementById('monthly-chart');
+  const monthWidth = Math.max(285, monthContainer.clientWidth);
+  const monthHeight = monthContainer.clientHeight;
+  const chart=svg('monthly-chart',monthWidth,monthHeight,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
+  const a=axes(chart,Math.max(...totals),monthWidth,monthHeight,22), slot=(a.right-a.left)/12;
   const legend = document.getElementById('monthly-legend');
   legend.replaceChildren();
   monthlyEntries.forEach(([label,values],series)=>{
