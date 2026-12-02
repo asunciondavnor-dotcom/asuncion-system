@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'procurement_ui.html' import aoq_icon %}
-{% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/dashboard.css',v='overview-4')}}">{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/dashboard.css',v='overview-5')}}">{% endblock %}
 {% block page_heading %}
 <div class="dash-title">
   <h1>Dashboard</h1>
@@ -21,6 +21,7 @@
 {% macro donut(name, title, compact=false) %}
 <div class="dash-donut-layout{% if compact %} compact{% endif %}"><div class="dash-donut" id="{{name}}-chart" role="img" aria-label="{{title}}"><div class="donut-center"><strong id="{{name}}-total">0</strong><span>Total</span></div></div><ul class="dash-legend" id="{{name}}-legend" aria-label="{{title}} values"></ul></div>
 {% endmacro %}
+{% macro review_button(row) %}<a class="btn small review-record-button" href="{{url_for(row.endpoint,id=row.id)}}" aria-label="Review {{row.no or row.module}}">{{aoq_icon('eye')}} Review</a>{% endmacro %}
 <div class="dash-layout">
 {% if workflow_unavailable %}<div class="notice" role="status">The revised procurement workspace is currently unavailable. Existing dashboard records remain visible; no procurement operation was enabled.</div>{% endif %}
 <div class="dash-kpis">
@@ -45,9 +46,9 @@
 <section class="dash-panel recent-panel">{{heading('Recent Activity','document','audit','View All')}}<div class="dash-table-scroll"><table class="dash-table dash-recent"><thead><tr><th>Date &amp; Time</th><th>User</th><th>Module</th><th>Activity</th></tr></thead><tbody>{% for r in d.recent %}<tr><td>{{r.date}}</td><td>{{r.user or '—'}}</td><td><span class="dash-badge">{{r.module or '—'}}</span></td><td title="{{r.action or ''}}">{{r.action or '—'}}</td></tr>{% else %}<tr><td colspan="4" class="dash-empty">No activity with a valid timestamp.</td></tr>{% endfor %}</tbody></table></div></section>
 </div>
 <section class="dash-panel reviews-panel" id="pending-reviews"><div class="dash-heading"><h3>{{dash_icon('clock')}}Pending Reviews</h3>{% if d.review_rows|length > 5 %}<button type="button" id="show-all-reviews" aria-expanded="false" aria-controls="more-reviews">View all {{d.review_rows|length}}</button>{% endif %}</div><div class="dash-review-grid">{{donut('pending','Pending reviews by module',true)}}<div><div class="dash-table-scroll"><table class="dash-table"><thead><tr><th>Ref No.</th><th>Module</th><th>Office / Supplier</th><th>Amount</th><th>Date Created</th><th>Age (days)</th><th>Action</th></tr></thead><tbody>
-{% for r in d.review_rows[:5] %}<tr><td>{{r.no or '—'}}</td><td><span class="dash-badge module-{{r.module|lower|replace(' / ','-')}}">{{r.module}}</span></td><td class="party-cell" title="{{r.party or ''}}">{{r.party or '—'}}</td><td class="dash-amount">{{r.amount|money if r.amount is not none else '—'}}</td><td>{{r.date or '—'}}</td><td><span class="dash-days">{{r.days if r.days is not none else '—'}}</span></td><td><a class="dash-review" href="{{url_for(r.endpoint,id=r.id)}}">Review</a></td></tr>{% else %}<tr><td colspan="7" class="dash-empty">No documents waiting for review.</td></tr>{% endfor %}
+{% for r in d.review_rows[:5] %}<tr><td>{{r.no or '—'}}</td><td><span class="dash-badge module-{{r.module|lower|replace(' / ','-')}}">{{r.module}}</span></td><td class="party-cell" title="{{r.party or ''}}">{{r.party or '—'}}</td><td class="dash-amount">{{r.amount|money if r.amount is not none else '—'}}</td><td>{{r.date or '—'}}</td><td><span class="dash-days">{{r.days if r.days is not none else '—'}}</span></td><td>{{review_button(r)}}</td></tr>{% else %}<tr><td colspan="7" class="dash-empty">No documents waiting for review.</td></tr>{% endfor %}
 </tbody></table></div>
-{% if d.review_rows|length > 5 %}<div id="more-reviews" hidden><ul class="dash-more-reviews">{% for r in d.review_rows[5:] %}<li><a href="{{url_for(r.endpoint,id=r.id)}}">{{r.module}} · {{r.no or 'Reference unavailable'}} — Review</a></li>{% endfor %}</ul></div>{% endif %}</div></div></section>
+{% if d.review_rows|length > 5 %}<div id="more-reviews" hidden><ul class="dash-more-reviews">{% for r in d.review_rows[5:] %}<li><span>{{r.module}} · {{r.no or 'Reference unavailable'}}</span>{{review_button(r)}}</li>{% endfor %}</ul></div>{% endif %}</div></div></section>
 </div>
 <script type="application/json" id="dashboard-data">{{d|tojson}}</script>
 {% endblock %}

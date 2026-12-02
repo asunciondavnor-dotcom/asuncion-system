@@ -503,8 +503,8 @@ body.recovery-page {
 .iar-source-form label { display: grid; gap: 4px; min-width: 0; }
 .iar-source-form .source-preview { max-width: 100%; min-width: 0; padding: 9px 10px; }
 .iar-row-actions { display: flex; gap: 6px; width: max-content; }
-.iar-row-actions .btn { color: #16572f; border-color: #a8ccb0; background: #f5fbf5; }
-.iar-row-actions .btn:hover { background: #e3f3e6; }
+:is(.iar-row-actions .btn, .review-record-button) { color: #16572f; border-color: #a8ccb0; background: #f5fbf5; }
+:is(.iar-row-actions .btn, .review-record-button):hover { background: #e3f3e6; }
 .iar-content .dataset-pagination { flex-wrap: wrap; margin: 8px 0 0; }
 @media(max-width:720px) {
   .iar-source-form { grid-template-columns: minmax(0,1fr); align-items: start; }

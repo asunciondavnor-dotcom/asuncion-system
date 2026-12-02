@@ -117,9 +117,9 @@ body.approved-dashboard #mainContent .dash-table .dash-badge { font-size: .75rem
 .module-po { background: #fde7ea; color: #962738; }
 .module-nlp, .module-iar { background: #eee5fc; color: #5f3499; }
 .dash-days { background: #fce7ed; color: #a52440; }
-.dash-review { color: #126044; font-weight: 700; }
 .dash-empty { text-align: center; padding: 16px !important; color: #526174; white-space: normal; }
-.dash-more-reviews { margin: 5px 0 0; max-height: 180px; overflow: auto; font-size: .77rem; }
+.dash-more-reviews { margin: 5px 0 0; padding: 0; max-height: 180px; overflow: auto; font-size: .77rem; list-style: none; }
+.dash-more-reviews li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 7px; }
 @media (max-width: 1160px) {
   .dash-kpi-icon { width: 35px; height: 35px; }
   .dash-main-grid, .dash-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
