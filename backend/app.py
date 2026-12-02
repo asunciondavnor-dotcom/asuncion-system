@@ -2451,22 +2451,16 @@ def dashboard():
     from dashboard_data import build_dashboard
     workflow_unavailable = False
     try:
-        revised_active = revised_procurement.enabled(globals())
+        revised_procurement.enabled(globals())
     except HTTPException as error:
         if error.code != 503:
             raise
         # Unavailable procurement capabilities must not disable the unrelated
         # read-only dashboard. No revised operation or policy is enabled here.
-        revised_active = False
         workflow_unavailable = True
     dashboard_data = build_dashboard(q)
-    procurement_queue = []
-    if revised_active:
-        from dashboard_data import revised_procurement_queue
-        procurement_queue = revised_procurement_queue(q)
     return render_template('dashboard.html', active='dashboard', title='Dashboard',
-                           dashboard_data=dashboard_data, procurement_queue=procurement_queue,
-                           revised_workflow_active=revised_active,
+                           dashboard_data=dashboard_data,
                            workflow_unavailable=workflow_unavailable,
                            municipal_banner_available=os.path.isfile(os.path.join(
                                app.static_folder, 'images', 'asuncion_municipal.jpg')))

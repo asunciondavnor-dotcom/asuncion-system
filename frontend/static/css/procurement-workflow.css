@@ -51,14 +51,9 @@
 .aoq-upload-panel > summary { cursor:pointer; color:var(--green2); font-weight:650; }
 .aoq-upload-panel[open] > summary { margin-bottom:18px; }
 .aoq-draft-review { scroll-margin-top:20px; }
-.procurement-queue { margin:0 0 20px; grid-column:1/-1; }
 .procurement-final-approval { border-top:4px solid var(--green2); }
 .procurement-final-approval .approval-action-row { padding-top:14px; border-top:1px solid var(--line); }
 .procurement-final-approval .review-confirm-check { padding:14px; background:#f4f9f6; border:1px solid #d3e6da; border-radius:8px; }
-.procurement-queue-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-.procurement-queue-grid a { display:grid; grid-template-columns:1fr auto; gap:6px 12px; padding:16px; color:inherit; text-decoration:none; border:1px solid var(--line); border-radius:10px; background:#fff; }
-.procurement-queue-grid strong { font-size:25px; color:var(--green2); grid-row:1/3; grid-column:2; }
-.procurement-queue-grid small { color:var(--muted); }
 .aoq-history-workspace .history-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:16px; background:#f8faf9; border:1px solid var(--line); border-radius:10px; margin:16px 0; }
 .aoq-history-workspace .history-filters label { display:grid; gap:5px; min-width:0; }
 .aoq-history-workspace .history-filters .actions { grid-column:1/-1; }
@@ -97,7 +92,7 @@
 .procurement-page .procurement-disabled { opacity: .75; }
 .procurement-page .procurement-disabled fieldset { width: 100%; border: 0; padding: 0; margin: 0; }
 .procurement-evidence-version { overflow-wrap: anywhere; }
-@media (max-width: 1100px) { .procurement-workflow ol { grid-template-columns: repeat(3, minmax(0, 1fr));gap:10px } .procurement-workflow li::after{display:none}.procurement-workspace-hero{align-items:flex-start;flex-direction:column}.procurement-action-grid{grid-template-columns:1fr}.procurement-action-card p{min-height:0}.procurement-queue-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width: 1100px) { .procurement-workflow ol { grid-template-columns: repeat(3, minmax(0, 1fr));gap:10px } .procurement-workflow li::after{display:none}.procurement-workspace-hero{align-items:flex-start;flex-direction:column}.procurement-action-grid{grid-template-columns:1fr}.procurement-action-card p{min-height:0}}
 @media (max-width: 760px) {
   .procurement-workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .procurement-source-grid { grid-template-columns: minmax(0, 1fr); }
@@ -105,7 +100,7 @@
   .procurement-workspace-title{align-items:flex-start;gap:12px}.procurement-workspace-title h2{font-size:23px}.procurement-workspace-mark{width:52px;height:52px}.procurement-workspace-mark .icon{width:30px;height:30px}
   .aoq-record-controls{flex:1 1 100%;flex-wrap:wrap}.aoq-record-controls .aoq-search{flex-basis:100%}.procurement-action-card .btn{min-width:0;width:100%}
   .aoq-filter-panel > div{left:0;right:auto;width:min(240px,calc(100vw - 40px))}
-  .aoq-history-workspace .history-filters,.procurement-evidence-grid,.procurement-queue-grid{grid-template-columns:minmax(0,1fr)}
+  .aoq-history-workspace .history-filters,.procurement-evidence-grid{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Independent AOQ workspace: reference layout with live records and existing forms. */
