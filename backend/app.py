@@ -12,6 +12,9 @@ import server_sessions_v0_1_0 as server_sessions
 import account_management
 import account_recovery
 import account_otp
+import audit_trail
+import activity_notifications
+import employee_onboarding
 from web_security_v0_1_0 import init_csrf
 from openpyxl import load_workbook
 from flask import session, g
@@ -183,7 +186,7 @@ def record_year_sql():
     return record_year_expression() + "=?"
 
 
-def paged_q(sql,params=()):
+def paged_q(sql,params=(), *, apply_filters=True):
     if any(len(request.args.getlist(key))>1 for key in ('page','q','status','sort')):abort(400)
     year=record_year_filter()
     page=request.args.get('page','1')
@@ -191,15 +194,13 @@ def paged_q(sql,params=()):
     page=int(page);size=100
     search=request.args.get('q','').strip();status=request.args.get('status','').strip();sort=request.args.get('sort','newest')
     if len(search)>160 or len(status)>60 or sort not in ('newest','oldest','number','number_desc','status'):abort(400)
-    if request.endpoint=='audit' and (status or sort=='status'):
-        abort(400,description='Audit events do not have a procurement status.')
-    if request.endpoint!='inventory' and (search or status or year or sort!='newest'):
+    if apply_filters and request.endpoint!='inventory' and (search or status or year or sort!='newest'):
         base=sql.rstrip().rstrip(';');conditions=[];values=list(params)
         if search:
             conditions.append(record_search_sql());values.append(search)
         if status:conditions.append("to_jsonb(records)->>'status'=?");values.append(status)
         if year:conditions.append(record_year_sql());values.append(year)
-        number="coalesce(to_jsonb(records)->>'no',to_jsonb(records)->>'ref')" if request.endpoint=='audit' else "to_jsonb(records)->>'no'"
+        number="to_jsonb(records)->>'no'"
         order={'newest':'id desc','oldest':'id','number':number+',id','number_desc':number+' desc,id','status':"to_jsonb(records)->>'status',id desc"}[sort]
         sql='select * from ('+base+') records'+(' where '+' and '.join(conditions) if conditions else '')+' order by '+order
         params=values
@@ -222,6 +223,8 @@ def pagination_url(page,**updates):
     filters.update({key:request.args[key] for key in request.args if key.startswith('h_')})
     if request.endpoint == 'iar' and 'verification_id' in request.args:
         filters['verification_id'] = request.args['verification_id']
+    if request.endpoint == 'audit' and 'module' in request.args:
+        filters['module'] = request.args['module']
     if request.endpoint in ('aoq','reports'):
         filters.update({key:request.args[key] for key in ('tab','view','records','office') if key in request.args})
     filters.update(updates)
@@ -4255,10 +4258,11 @@ def report_export(report_type):
     if report_type == 'audit':
         if not is_admin():
             abort(403)
-        rows = q('select a.dt,a."user" as "user",a.action,a.module,a.ref,a.details from audit_trail a order by a.id desc')
+        sql, params, _ = audit_trail.select(request.args, record_year_filter(), record_year_expression())
+        rows = q(sql, params)
         return _csv_response('audit_trail_report.csv',
-            ['Date/Time','User','Action','Module','Reference','Details'],
-            [[r['dt'],r['user'],r['action'],r['module'],r['ref'],r['details']] for r in rows])
+            [label for _, label in audit_trail.COLUMNS],
+            [[r[key] for key, _ in audit_trail.COLUMNS] for r in rows])
     abort(404)
 
 
@@ -4359,10 +4363,10 @@ def change_password():
     return redirect(url_for('account') + '#change-password')
 
 
-def create_user_account(username, password_hash, role, *, email=None, temporary_hash=None):
+def create_user_account(username, password_hash, role, *, email=None, temporary_hash=None, setup_digest=None):
     """Commit an authorized account creation and its audit as one operation."""
     return account_management.create(globals(),username,password_hash,role,recovery_email=email,
-                                     temporary_hash=temporary_hash)
+                                     temporary_hash=temporary_hash,setup_digest=setup_digest)
 
 
 @app.route('/users', methods=['GET','POST'])
@@ -4372,33 +4376,34 @@ def users():
         return guard
     if request.method == 'POST':
         action = request.form.get('action') or 'create'
-        allowed = {'create': {'username','password','role','email'}, 'deactivate': {'user_id','reason'},
-                   'check_gmail_delivery': {'user_id'}}
+        allowed = {'create': {'username','role','email'}, 'deactivate': {'user_id','reason'},
+                   'check_gmail_delivery': {'user_id'}, 'resend_setup': {'user_id'}}
         if (action not in allowed or set(request.form) - allowed[action] - {'action','csrf_token'}
                 or request.files or any(len(request.form.getlist(key)) != 1 for key in request.form)):
             abort(400, description='Submit only the fields for the selected account operation.')
         if action == 'create':
             username = (request.form.get('username') or '').strip()
-            password = request.form.get('password') or ''
             role = (request.form.get('role') or 'Staff').strip()
             email=request.form.get('email','').strip() or None
             try:email=account_recovery.normalize_email(email)
             except ValueError:abort(400,description='Enter the employee?s registered Gmail address.')
             if role not in ('Staff', 'Inspector'):
                 abort(400,description='Only Staff and Inspector accounts may be created.')
-            password_problem = account_management.password_issue(password) if password else 'Enter a temporary password.'
             if (not 3 <= len(username) <= 80 or any(ord(c) < 32 for c in username)):
                 flash('Use a username of 3 to 80 characters without control characters.','error')
-            elif password_problem:
-                flash(password_problem,'error')
             elif q('select id from users where username=?', (username,), one=True):
                 flash('That username already exists.')
             else:
                 from werkzeug.exceptions import HTTPException
                 try:
-                    temporary_hash=generate_password_hash(password,method='scrypt')
-                    create_user_account(username,generate_password_hash(secrets.token_urlsafe(48)),role,
-                                        email=email,temporary_hash=temporary_hash)
+                    account_otp.delivery_configuration()
+                    credentials=employee_onboarding.new_credentials()
+                    setup=create_user_account(username,generate_password_hash(secrets.token_urlsafe(48)),role,
+                                              email=email,temporary_hash=credentials.password_hash,
+                                              setup_digest=credentials.digest)
+                except account_recovery.DeliveryFailure:
+                    flash('The setup email service is unavailable. The account was not created.','error')
+                    return redirect(url_for('users'))
                 except HTTPException as error:
                     if email and account_recovery.gmail_conflict(error):
                         flash('This Gmail address is already registered to another account.','error')
@@ -4412,7 +4417,21 @@ def users():
                         return redirect(url_for('users'))
                     return account_management.failure_response(error, 'create',api=globals(),username=username)
                 flash(f'User {username} created.')
-                flash('Share the temporary password privately. It expires in 24 hours and must be replaced at sign-in.','info')
+                employee_onboarding.deliver(setup,credentials)
+        elif action == 'resend_setup':
+            target = request.form.get('user_id','')
+            if not account_otp.enabled():
+                abort(503,description='Gmail setup is temporarily unavailable.')
+            if not re.fullmatch(r'[1-9][0-9]{0,17}',target):
+                abort(400)
+            try:
+                account_otp.delivery_configuration()
+            except account_recovery.DeliveryFailure:
+                flash('The setup email service is unavailable. Existing credentials were kept.','error')
+                return redirect(url_for('users'))
+            credentials=employee_onboarding.new_credentials()
+            setup=employee_onboarding.resend(globals(),int(target),credentials)
+            employee_onboarding.deliver(setup,credentials)
         elif action == 'check_gmail_delivery':
             target = request.form.get('user_id','')
             if not (account_otp.enabled() or account_recovery.enabled()):
@@ -4478,13 +4497,23 @@ def users():
     return response
 
 
+@app.route('/api/notifications', methods=['GET', 'PATCH'])
+def notifications():
+    return activity_notifications.inbox(globals())
+
+
 @app.route('/audit')
 def audit():
     guard = require_admin_access()
     if guard:
         return guard
-    rows = paged_q('select * from audit_trail order by id desc')
-    return render_template('audit.html', active='audit', rows=rows, title='Audit Log')
+    sql, params, filters = audit_trail.select(request.args, record_year_filter(), record_year_expression())
+    rows = paged_q(sql, params, apply_filters=False)
+    modules = q("select distinct module from audit_trail where module <> '' order by module")
+    return render_template('audit.html', active='audit', rows=rows, title='Audit Log',
+                           audit_filters=filters, audit_roles=audit_trail.ROLES,
+                           audit_statuses=audit_trail.STATUSES, audit_sorts=audit_trail.SORTS,
+                           audit_modules=[row['module'] for row in modules])
 
 
 @app.route('/health')

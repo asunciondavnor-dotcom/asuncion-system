@@ -1,5 +1,26 @@
 {% extends 'base.html' %}
+{% from 'procurement_ui.html' import aoq_icon %}
+{% from 'ui.html' import icon %}
+{% block record_filters %}{% endblock %}
 {% block content %}
-<div class="toolbar"><div><h2>Audit Trail</h2><p class="muted">Recent user actions across procurement, receiving, inventory, and system administration.</p></div><a class="btn blue" href="{{url_for('report_export',report_type='audit')}}">Download CSV</a></div>
-<div class="card"><div class="table-scroll"><table class="table"><tr><th>Date/Time</th><th>User</th><th>Action</th><th>Module</th><th>Reference</th><th>Details</th></tr>{% for r in rows %}<tr><td>{{r.dt}}</td><td>{{r.user}}</td><td>{{r.action}}</td><td>{{r.module}}</td><td>{{r.ref}}</td><td>{{r.details}}</td></tr>{% else %}<tr><td colspan="6" class="center muted">No audit records yet.</td></tr>{% endfor %}</table></div></div>
+<div class="toolbar">
+  <div><h2>Audit Trail</h2><p class="muted">User activity across procurement, receiving, inventory, and system administration.</p></div>
+  <a class="btn blue" href="{{ url_for('report_export', report_type='audit', **audit_filters) }}">Download CSV</a>
+</div>
+<section class="card record-filter-bar" aria-label="Audit search and filters">
+  <form method="get" action="{{ url_for('audit') }}" class="record-filter-controls audit-filter-controls" data-record-navigation>
+    <input type="hidden" name="_nav" value="{{ navigation_token() }}">
+    <label class="record-filter-search">Find activity<span class="record-filter-search-field">{{ aoq_icon('search') }}<input name="q" type="search" maxlength="160" value="{{ audit_filters.q }}" placeholder="User, action, or reference"></span></label>
+    <label>User role<select name="role"><option value="">All roles</option>{% for value in audit_roles %}<option value="{{ value }}"{% if value == audit_filters.role %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Module<select name="module"><option value="">All modules</option>{% for value in audit_modules %}<option value="{{ value }}"{% if value == audit_filters.module %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Status<select name="status"><option value="">All statuses</option>{% for value in audit_statuses %}<option value="{{ value }}"{% if value == audit_filters.status %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+    <label>Record year<select name="year"><option value="">All years</option>{% set years = record_year_choices('audit') %}{% for value in years %}<option value="{{ value }}"{% if value == audit_filters.year %} selected{% endif %}>{{ value }}</option>{% endfor %}{% if audit_filters.year and audit_filters.year not in years %}<option selected>{{ audit_filters.year }}</option>{% endif %}</select></label>
+    <label>Sort by<select name="sort">{% for value, option in audit_sorts.items() %}<option value="{{ value }}"{% if value == audit_filters.sort %} selected{% endif %}>{{ option[0] }}</option>{% endfor %}</select></label>
+    <div class="record-filter-actions"><button class="btn" type="submit">Apply filters</button><a class="btn record-filter-clear" href="{{ url_for('audit') }}">{{ icon('refresh') }} Clear filters</a></div>
+  </form>
+</section>
+<div class="card"><div class="table-scroll"><table class="table">
+  <thead><tr><th scope="col">Date/Time</th><th scope="col">User</th><th scope="col">User Role</th><th scope="col">Action</th><th scope="col">Module</th><th scope="col">Reference</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.dt }}</td><td>{{ r.user }}</td><td>{{ r.user_role or '—' }}</td><td>{{ r.action }}</td><td>{{ r.module }}</td><td>{{ r.ref }}</td><td>{{ r.status or '—' }}</td><td>{{ r.details }}</td></tr>{% else %}<tr><td colspan="8" class="center muted">No audit records match these filters.</td></tr>{% endfor %}</tbody>
+</table></div></div>
 {% endblock %}

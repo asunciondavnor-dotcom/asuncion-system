@@ -69,7 +69,7 @@
         <p>{{recovery.email or 'No Gmail address registered'}}</p>
       </div>
       {% if recovery_ready and recovery.email %}
-        <span class="account-gmail-status{% if gmail_ready %} verified{% endif %}">{{'Registered' if gmail_ready else 'Verification required'}}</span>
+        <span class="account-gmail-status{% if gmail_ready %} verified{% endif %}">{{'Verified' if recovery.verified else 'Registered' if gmail_ready else 'Verification required'}}</span>
       {% endif %}
     </section>
 

@@ -243,8 +243,7 @@
 .user-create-form {
   grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 2fr);
   grid-template-areas:
-    "username role password"
-    "gmail gmail password"
+    "username role gmail"
     "actions actions actions";
   align-items: start;
   gap: 10px 16px;
@@ -252,21 +251,19 @@
 .user-create-username { grid-area: username; }
 .user-create-role { grid-area: role; }
 .user-create-gmail { grid-area: gmail; }
-.user-create-password { grid-area: password; }
 .user-create-submit { grid-area: actions; justify-content: flex-end; margin: 2px 0 0; }
 .user-create-form small { display: block; color: #536477; line-height: 1.35; }
 .user-create-form small:empty { display: none; }
-.user-create-password .password-wrap { margin-bottom: 4px; }
 @media (max-width: 900px) {
   .user-create-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "username role" "gmail gmail" "password password" "actions actions";
+    grid-template-areas: "username role" "gmail gmail" "actions actions";
   }
 }
 @media (max-width: 520px) {
   .user-create-form {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "username" "role" "gmail" "password" "actions";
+    grid-template-areas: "username" "role" "gmail" "actions";
   }
 }
 
@@ -458,6 +455,33 @@ body.recovery-page {
 #mainContent form.record-filter-controls label:has(input[type="search"]) { flex: 1.65 1 200px; }
 #mainContent .record-filter-controls :is(input:not([type="hidden"]),select) { width: 100%; min-width: 0; min-height: 40px; }
 .record-filter-search-field { display: block; position: relative; min-width: 0; }
+#mainContent form.audit-filter-controls {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.activity-inbox-wrap { position: relative; }
+.activity-inbox > summary { position: relative; cursor: pointer; color: #075438; list-style: none; }
+.activity-inbox > summary::-webkit-details-marker { display: none; }
+.activity-inbox-count {
+  position: absolute; top: 1px; right: 0; min-width: 17px; padding: 0 3px;
+  border-radius: 12px; background: #086640; color: #fff; font-size: 10px; text-align: center;
+}
+.activity-inbox-panel, .activity-inbox-alert {
+  position: absolute; z-index: 90; inset-inline-end: 0; top: calc(100% + 9px);
+  width: min(370px, calc(100vw - 20px)); padding: 12px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px #14294020;
+}
+.activity-inbox-panel h2 { margin: 0 0 8px; font-size: 16px; }
+.activity-inbox-panel p { margin: 8px 0; font-size: 13px; }
+.activity-inbox-panel ul { max-height: min(420px, 65vh); overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.activity-inbox-panel li { padding: 9px; display: grid; gap: 4px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.activity-inbox-panel li[data-unread="true"] { background: #edf8f2; }
+.activity-inbox-panel li small { color: var(--muted); }
+.activity-inbox-panel li button { justify-self: start; }
+.activity-inbox-alert { color: #075438; font-size: 13px; }
+.activity-inbox-alert:empty, .activity-inbox[open] + .activity-inbox-alert { display: none; }
+@media (max-width: 520px) {
+  .activity-inbox-panel, .activity-inbox-alert { position: fixed; inset: 58px 10px auto auto; }
+}
 .record-filter-search-field > .icon {
   position: absolute; top: 50%; left: 11px; width: 16px; height: 16px;
   transform: translateY(-50%); pointer-events: none; color: var(--muted);

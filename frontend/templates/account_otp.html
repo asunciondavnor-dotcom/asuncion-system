@@ -29,7 +29,7 @@
     <div class="recovery-content">
       <header>
         <h1 id="recovery-title">{{heading}}</h1>
-        <p>{{intro}}</p>
+        <p>{{intro}}{% if kind=='temporary' and requires_email_proof %} Enter the setup code from your Gmail to verify the address.{% endif %}</p>
       </header>
       {% for category,message in get_flashed_messages(with_categories=true) %}
       <p class="notice" data-category="{{category}}" role="{{'alert' if category in ('error','danger') else 'status'}}">{{message}}</p>
@@ -39,6 +39,9 @@
           <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
           <label>Current temporary password{{password_field('temporary-current', 'current_password', minimum=12)}}</label>
           <label>Registered Gmail<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="Enter your registered Gmail" required></label>
+          {% if requires_email_proof %}
+          <label>Email setup code<input name="setup_code" type="text" minlength="22" maxlength="22" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>
+          {% endif %}
           <label>New password{{password_field('temporary-new', 'new_password', 'new-password', minimum=12, policy=true)}}<small>{{password_short_guidance}}</small><small data-password-feedback role="status" aria-live="polite"></small></label>
           <label>Confirm new password{{password_field('temporary-confirm', 'confirm_password', 'new-password', minimum=12)}}</label>
           <button type="submit" class="btn primary">Save new password</button>

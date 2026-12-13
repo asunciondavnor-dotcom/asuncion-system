@@ -159,9 +159,11 @@ def send_email(email,purpose,token):
     # Fragment stays out of server URL/access logs. The page removes it before
     # making an explicit, CSRF-protected POST; GET/link scanners consume nothing.
     link=ORIGIN+'/account-recovery#purpose='+purpose+'&token='+token
+    from transactional_email import security_html
+    guidance='This single-use link expires shortly. If you did not expect this email, ignore it.'
     data=json.dumps(dict(sender=dict(email=sender,name=name),to=[dict(email=email)],
         subject='Asuncion: '+label,textContent=label+' for your Asuncion account.\n'+link+
-        '\nThis single-use link expires shortly. If you did not expect this email, ignore it.')).encode()
+        '\n'+guidance,htmlContent=security_html(ORIGIN,label,guidance,action_url=link,action_label=label))).encode()
     req=http.Request('https://api.brevo.com/v3/smtp/email',data=data,method='POST',
         headers={'api-key':key,'Content-Type':'application/json','Accept':'application/json'})
     try:

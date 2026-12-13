@@ -78,8 +78,7 @@ def state(application,ids):
         return (row or {}).get('result') or {}
 
 
-def send_message(email,subject,text):
-    """One server-side TLS call; no retries, response-body or secret logging."""
+def delivery_configuration():
     name='Asuncion Supply Management'
     if enabled():
         key=os.environ.get('BREVO_API_KEY','')
@@ -92,7 +91,16 @@ def send_message(email,subject,text):
     if (not key or len(key)>512 or any(ord(c)<33 or ord(c)>126 for c in key)
         or not re.fullmatch(r'[^\s@<>]+@[^\s@<>]+\.[A-Za-z]{2,}',sender)):
         raise account_recovery.DeliveryFailure(False)
-    payload=dict(sender=dict(email=sender,name=name),to=[dict(email=email)],subject=subject,textContent=text)
+    return key,sender,name
+
+
+def send_message(email,subject,text, *, heading=None, action_url=None, action_label=None):
+    """One server-side TLS call; no retries, response-body or secret logging."""
+    key,sender,name=delivery_configuration()
+    from transactional_email import security_html
+    payload=dict(sender=dict(email=sender,name=name),to=[dict(email=email)],subject=subject,textContent=text,
+                 htmlContent=security_html(account_recovery.ORIGIN,heading or subject,text,
+                                           action_url=action_url,action_label=action_label))
     req=http.Request('https://api.brevo.com/v3/smtp/email',data=json.dumps(payload).encode(),method='POST',
         headers={'api-key':key,'Content-Type':'application/json','Accept':'application/json'})
     try:
@@ -119,9 +127,13 @@ def issue(username,email,kind,expected_hash=None,authenticated=False):
     # The persistent identity budget contains only this server-keyed HMAC.
     if recipient:
         status='accepted';message=''
+        headings={'forgot':'Reset your password','change':'Change your password',
+                  'activate':'Set up your account','verify':'Verify your Gmail address'}
         try:message=send_message(recipient['email'],'Asuncion: '+('Gmail activation code' if kind=='activate' else 'verification code'),
-            'Your one-time code is '+code+'. It expires exactly 180 seconds after issuance and permits two incorrect attempts. Never share it. No password is included.'
-            + (' Enter it on the same Forgot Password page at '+account_recovery.ORIGIN+'/password-otp.' if kind=='forgot' else ''))
+            'Verification code: '+code+'\n\nEnter this code on the same page where you requested it. '
+            'It expires in 3 minutes and allows up to two incorrect attempts. Keep the code private.'
+            + (' You can return to Forgot Password at '+account_recovery.ORIGIN+'/password-otp.' if kind=='forgot' else ''),
+            heading=headings[kind])
         except account_recovery.DeliveryFailure as error:status='unknown' if error.ambiguous else 'failed'
         finally:code=None
         rpc('delivery',(challenge,status,message),authenticated)
@@ -139,7 +151,9 @@ def finish(challenge,kind,code,password,authenticated=False):
     if kind!='verify':
         status='accepted'
         try:send_message(result['email'],'Asuncion: password changed',
-            'Your Asuncion system password was changed. Previous sessions were revoked. If this was not you, contact the Administrator immediately.')
+            'Your Asuncion system password was changed. Previous sessions were revoked. '
+            'If this was not you, contact the Administrator immediately.',
+            heading='Your password was changed',action_url=account_recovery.ORIGIN+'/login',action_label='Open Asuncion')
         except account_recovery.DeliveryFailure as error:status='unknown' if error.ambiguous else 'failed'
         # Commit already succeeded. Never repeat the password mutation if the
         # notification/audit write fails; return a truthful success message.
@@ -201,13 +215,15 @@ def temporary():
         flash('Sign in with a current temporary password to continue.','info')
         return redirect(url_for('login'))
     if request.method=='POST':
-        fields(('current_password','email','new_password','confirm_password'))
+        from employee_onboarding import code_digest
+        fields(('current_password','email','new_password','confirm_password','setup_code'))
         current_password=request.form.get('current_password','')
         try:
             email=account_recovery.normalize_email(request.form.get('email',''))
         except ValueError:
             email=None
         password=request.form.get('new_password','')
+        digest=code_digest(request.form.get('setup_code','').strip())
         error=account_management.password_issue(password)
         if not email or not 12<=len(current_password)<=1024 or not check_password_hash(ticket['password_hash'],current_password):
             error='Enter your current temporary password and the Gmail registered by your Admin.'
@@ -215,21 +231,26 @@ def temporary():
             error='Passwords must match.'
         elif not error and password==current_password:
             error='Choose a different password from the temporary password.'
+        elif ticket.get('requires_email_proof') and not digest:
+            error='Enter the setup code sent to your registered Gmail.'
         if error:
             flash(error,'error')
         else:
             with transaction() as con:
-                row=con.execute('select psms_accounts.temporary_password_finish_v2(?,?::uuid,?,?) as outcome',
-                    (ticket['user_id'],ticket['revision'],generate_password_hash(password,method='scrypt'),email)).fetchone()
+                row=con.execute('select psms_accounts.temporary_password_finish_v3(?,?::uuid,?,?,?) as outcome',
+                    (ticket['user_id'],ticket['revision'],generate_password_hash(password,method='scrypt'),email,digest)).fetchone()
             outcome=(row or {}).get('outcome')
             if outcome=='gmail_mismatch':
                 flash('Enter the Gmail address registered by your Admin.','error')
+            elif outcome=='invalid_code':
+                flash('The setup code does not match. Use the latest setup email.','error')
             else:
                 session.clear()
                 flash('Your password was saved. Sign in with your new password.' if outcome=='saved' else
                       'The temporary password expired or changed. Sign in again.','success' if outcome=='saved' else 'error')
                 return redirect(url_for('login'))
-    return protected('account_otp.html',kind='temporary',pending=False)
+    return protected('account_otp.html',kind='temporary',pending=False,
+                     requires_email_proof=ticket.get('requires_email_proof',False))
 
 
 @bp.route('/password-otp',methods=['GET','POST'])

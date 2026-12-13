@@ -1,9 +1,8 @@
 {% extends 'base.html' %}
 {% from 'procurement_ui.html' import aoq_icon %}
-{% from 'ui.html' import icon, password_field %}
+{% from 'ui.html' import icon %}
 {% from 'recovery_email_controls.html' import email_controls,otp_admin_email_controls with context %}
 {% block content %}
-<script type="application/json" id="employee-password-policy">{{ password_client_policy()|tojson }}</script>
 <div class="toolbar user-directory-toolbar"><h2>User Management</h2><a class="btn" href="{{ url_for('signatories.index') }}">Authorized Signatories</a></div>
 <section class="card user-create-card" aria-labelledby="create-user-title">
     <h3 id="create-user-title">Create User</h3>
@@ -14,13 +13,7 @@
       <div class="form-field user-create-role"><label>Role<select name="role"><option>Staff</option><option>Inspector</option></select></label></div>
       <div class="form-field user-create-gmail">
         <label>Registered Gmail<input type="email" name="email" maxlength="254" autocomplete="email" required></label>
-        <small>The employee enters this address when replacing their temporary password.</small>
-      </div>
-      <div class="form-field user-create-password">
-        <label for="create-password">Temporary password</label>
-        {{password_field('create-password', 'password', 'new-password', minimum=12, policy=true, describedby='create-password-hint create-password-feedback')}}
-        <small id="create-password-hint">{{password_short_guidance}} Expires in 24 hours.</small>
-        <small id="create-password-feedback" data-password-feedback data-password-state="neutral" role="status" aria-live="polite"></small>
+        <small>Asuncion emails the temporary password and setup code to this address. Both expire in 24 hours.</small>
       </div>
       <div class="form-actions user-create-submit"><button class="btn primary" type="submit">{{icon('user-add')}} Create User</button></div>
     </form>
@@ -55,7 +48,7 @@
           <span class="muted">Temporarily unavailable</span>
         {% elif email_record.email %}
           <span class="user-recovery-address">{{email_record.email}}</span>
-          <span class="badge {{'success' if email_record.admin_registered or email_record.verified else 'warning'}}">{{'Registered' if email_record.admin_registered else 'Verified' if email_record.verified else 'Awaiting verification'}}</span>
+          <span class="badge {{'success' if email_record.admin_registered or email_record.verified else 'warning'}}">{{'Verified' if email_record.verified else 'Registered' if email_record.admin_registered else 'Awaiting verification'}}</span>
           {% if delivery.status %}<span class="badge {{'success' if delivery.status=='delivered' else 'warning'}}">{{gmail_delivery_labels.get(delivery.status)}}</span>{% endif %}
         {% else %}
           <span class="muted">No Gmail registered</span>
@@ -70,6 +63,13 @@
           {% endif %}
           {% if r.role in ['Staff','Inspector'] and r.status=='Active' %}
             <button type="button" class="btn small danger" data-item-dialog="deactivate-user-{{r.id}}">Deactivate</button>
+          {% elif account_status=='Pending activation' %}
+            <form method="post" data-confirm="Replace the old setup credentials and send a new setup email?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="resend_setup">
+              <input type="hidden" name="user_id" value="{{ r.id }}">
+              <button type="submit" class="btn small">Send new setup email</button>
+            </form>
           {% elif r.role=='Admin' %}
             <small class="muted">Protected account</small>
           {% endif %}

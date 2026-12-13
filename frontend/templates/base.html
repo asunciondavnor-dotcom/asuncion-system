@@ -10,10 +10,11 @@
 <link rel="stylesheet" href="{{url_for('static',filename='css/reference-layout.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='css/ocr-table.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='css/confirmation-dialog.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='css/integrated.css',v='shared-filters-7')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='css/integrated.css',v='activity-tools-1')}}">
 <script defer src="{{url_for('static',filename='js/confirm-actions.js')}}"></script>
 <script defer src="{{url_for('static',filename='js/ui.js',v='signatory-row-cap')}}"></script>
 <script defer src="{{url_for('static',filename='js/live-updates.js')}}"></script>
+{% if not workflow_preview and current_account %}<script defer src="{{ url_for('static', filename='js/activity-notifications.js') }}"></script>{% endif %}
 {% if active in ['ppmp','app','pr','aoq','po','nlp','iar','inventory','users','account','audit','reports','signatories'] and not workflow_preview %}<script defer src="{{url_for('static',filename='js/procurement-workspace.js',v='shared-filters-1')}}"></script>{% endif %}
 <script defer src="{{url_for('static',filename='js/source-preview.js')}}"></script>
 <script defer src="{{url_for('static',filename='js/record-selectors.js')}}"></script>
@@ -53,6 +54,19 @@
   <div class="top-meta">
     <span class="header-date" id="header-date">{{header_date}}</span>
     <span class="clock-pill" id="header-time" aria-live="off">--:--:-- --</span>
+    {% if not workflow_preview and current_account %}
+    <div class="activity-inbox-wrap" data-notifications-url="{{ url_for('notifications') }}">
+      <details class="activity-inbox">
+        <summary class="icon-button" aria-label="Notifications" title="Notifications">{{ icon('bell') }}<span class="activity-inbox-count" data-unread-count aria-hidden="true" hidden></span></summary>
+        <div class="activity-inbox-panel">
+          <h2>Notifications</h2>
+          <p data-inbox-message>Loading notifications…</p>
+          <ul data-inbox-items aria-label="Recent notifications"></ul>
+        </div>
+      </details>
+      <div class="activity-inbox-alert" data-inbox-alert role="status"></div>
+    </div>
+    {% endif %}
     {% set acct = current_account or {} %}
     {% set acct_name = acct.get('display_name') or acct.get('username') or session.get('username','') %}
     <div class="account-menu-wrap">

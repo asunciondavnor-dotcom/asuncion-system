@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ heading }}</title>
+</head>
+<body style="margin:0;padding:0;background:#eef4f1;color:#152b23;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="background:#eef4f1;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="max-width:600px;background:#ffffff;border:1px solid #d6e5db;border-radius:12px;">
+          <tr>
+            <td style="padding:20px 24px;background:#0b4b37;color:#ffffff;">
+              <table role="presentation" cellspacing="0" cellpadding="0" width="100%">
+                <tr>
+                  <td width="64" valign="middle"><img src="{{ seal_url }}" alt="Official seal of the Municipality of Asuncion" width="48" height="48" style="display:block;border:0;"></td>
+                  <td valign="middle" style="font-size:17px;line-height:1.4;"><strong>Municipality of Asuncion</strong><br><span style="font-size:13px;">Supply &amp; Property Management System</span></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px;font-size:15px;line-height:1.6;word-wrap:break-word;">
+              <h1 style="margin:0 0 14px;color:#0b4b37;font-size:24px;line-height:1.2;">{{ heading }}</h1>
+              {% for paragraph in paragraphs %}
+              <p style="margin:0 0 16px;">{% for line in paragraph %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+              {% endfor %}
+              {% if action_url %}
+              <p style="margin:10px 0 0;"><a href="{{ action_url }}" style="display:inline-block;padding:10px 18px;border-radius:6px;background:#087047;color:#ffffff;text-decoration:none;font-weight:bold;">{{ action_label }}</a></p>
+              {% endif %}
+            </td>
+          </tr>
+          <tr><td style="padding:14px 24px;background:#f5f9f7;color:#38564a;font-size:13px;line-height:1.5;">Municipality of Asuncion · Supply &amp; Property Management</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

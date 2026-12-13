@@ -115,9 +115,11 @@ def failure_response(error, operation, *, api=None, username=None):
     return response
 
 
-def create(api, username, password_hash, role, *, recovery_email=None, temporary_hash=None):
+def create(api, username, password_hash, role, *, recovery_email=None, temporary_hash=None, setup_digest=None):
     import account_otp
     otp_active=account_otp.enabled()
+    if setup_digest and not otp_active:
+        abort(503,description='Gmail setup is temporarily unavailable.')
     if (role not in ('Staff', 'Inspector') or not 3 <= len(username) <= 80
             or any(ord(c) < 32 for c in username)):
         abort(400, description='Use a username of 3 to 80 characters and a Staff or Inspector role.')
@@ -144,6 +146,9 @@ def create(api, username, password_hash, role, *, recovery_email=None, temporary
             # email or send verification before this creation commits.
             con.execute('select psms_accounts.recovery_email_set_v1(?,?,?)',
                         (result['id'],recovery_email,None))
+        if setup_digest:
+            import employee_onboarding
+            return employee_onboarding.prepare(con, result['id'], temporary_hash, setup_digest)
         if temporary_hash:
             set_temporary_password(con,result['id'],temporary_hash)
         return result['id']
