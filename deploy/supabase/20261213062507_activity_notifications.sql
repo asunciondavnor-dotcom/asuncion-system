@@ -37,7 +37,7 @@ SET search_path TO pg_catalog, pg_temp
 AS $function$
     WITH claim AS (SELECT nullif(current_setting('psms.workbook_actor', true), '')::jsonb AS data)
     SELECT actor.id
-    FROM claim, psms_session_gate.actor((data->>'uid')::bigint, data->>'sid') actor;
+    FROM claim, psms_session_gate.account((data->>'uid')::bigint, data->>'sid') actor;
 $function$;
 REVOKE ALL ON FUNCTION psms_notifications.viewer_id() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION psms_notifications.viewer_id() TO psms_vercel_backend;
