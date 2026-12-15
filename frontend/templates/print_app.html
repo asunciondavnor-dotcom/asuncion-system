@@ -81,6 +81,7 @@
 
     <p class="app-budget-note">Unrecorded milestone dates are blank. “—” means MOOE/CO classification is not established; the total remains unchanged.</p>
     <details class="no-print"><summary>Source PPMP timeline (not APP milestone dates)</summary>{% for item in items %}<p>Start: {{item.get('Start of Procurement Activity','')|month_year}} · End: {{item.get('End of Procurement Activity','')|month_year}} · Expected delivery: {{item.get('Expected Delivery/Implementation Period','')|month_year}}</p>{% endfor %}</details>
+    {% include 'print_budget_codes.html' %}
     <div class="sign-grid">
       <div class="sign"><p>Prepared by:</p><div class="esign">{{sig.app_prepared[0]}}</div>{{sig.app_prepared[1]}}</div>
       <div class="sign"><p>Approved:</p><div class="esign">{{sig.app_approved[0]}}</div>{{sig.app_approved[1]}}</div>

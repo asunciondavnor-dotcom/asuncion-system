@@ -1,0 +1,9 @@
+{% if items|selectattr('Budget Code', 'defined')|selectattr('Budget Code')|list %}
+<h3>Budget Codes</h3>
+<table class="print-table">
+  <thead><tr><th>Line</th><th>Item</th><th>Budget Code</th></tr></thead>
+  <tbody>{% for item in items %}
+    {% if item.get('Budget Code') %}<tr><td>{{loop.index}}</td><td>{{item.get('Item Name') or item.get('item')}}</td><td>{{item['Budget Code']}}</td></tr>{% endif %}
+  {% endfor %}</tbody>
+</table>
+{% endif %}

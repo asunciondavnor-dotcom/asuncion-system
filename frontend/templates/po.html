@@ -52,6 +52,7 @@
     </div>
     {% endif %}
 
+    {% include 'quotation_reference_summary.html' %}
     {% if selected_aoq and not selected_po %}
     <form class="po-record-actions" method="post" action="{{url_for('po')}}">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}"><input type="hidden" name="aoq_id" value="{{selected_aoq.id}}">

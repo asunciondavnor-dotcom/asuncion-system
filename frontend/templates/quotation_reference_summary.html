@@ -1,0 +1,15 @@
+{% if quotation_reference %}
+<h3>Confirmed procurement references</h3>
+{% if quotation_reference.supplier_name %}
+<p>Registered supplier: {{quotation_reference.supplier_name}} · Accredited Since: {{quotation_reference.accredited_since}}</p>
+{% endif %}
+{% if quotation_reference.allocations %}
+<p>Budget codes from {{quotation_reference.pr_no}}</p>
+<table class="table print-table">
+  <thead><tr><th>Line</th><th>Quoted item</th><th>Request line</th><th>Budget Code</th></tr></thead>
+  <tbody>{% for reference in quotation_reference.allocations %}
+    <tr><td>{{loop.index}}</td><td>{{reference.quotation_item}}</td><td>{{reference.pr_line}}</td><td>{{reference.budget_code}}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% endif %}
+{% endif %}

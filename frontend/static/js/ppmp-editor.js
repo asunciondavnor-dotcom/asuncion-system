@@ -5,8 +5,8 @@
   const dialog = document.getElementById('ppmpEditor'); if (!dialog) return;
   const saved = dialog.dataset.mode === 'saved', prefix = saved ? 's_' : 'f_';
   if (saved) {
-    keys.push('item_name','ordered_quantity','unit','unit_cost');
-    stored.push('Item Name','Quantity','Unit','Estimated Unit Cost');
+    keys.push('item_name','ordered_quantity','unit','unit_cost','budget_code');
+    stored.push('Item Name','Quantity','Unit','Estimated Unit Cost','Budget Code');
   }
   const form = dialog.querySelector('form'), select = document.getElementById('editorItemSelect');
   let items = [], index = 0, original = '', launcher;

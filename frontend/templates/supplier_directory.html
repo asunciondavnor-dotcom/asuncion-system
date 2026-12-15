@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block record_filters %}{% endblock %}
+{% block record_pagination %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Supplier Directory</h2>
+  <form method="get" class="actions">
+    <input type="hidden" name="_nav" value="{{navigation_token()}}">
+    <label>Supplier name <input name="q" type="search" maxlength="200" value="{{search}}"></label>
+    <button class="btn" type="submit">Search</button>
+  </form>
+  {% if admin and not workflow_preview %}
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+    <label>Supplier name <input name="name" maxlength="200" required></label>
+    <label>Contact details <input name="contact" maxlength="500" required></label>
+    <label>Accredited Since <input name="accredited_since" type="date" required></label>
+    <button class="btn primary" type="submit">Add supplier</button>
+  </form>
+  {% endif %}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Supplier</th><th>Contact details</th><th>Accredited Since</th>{% if admin and not workflow_preview %}<th>Actions</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for supplier in suppliers %}
+      <tr><th scope="row">{{supplier.name}}</th><td>{{supplier.contact}}</td><td>{{supplier.accredited_since}}</td>
+        {% if admin and not workflow_preview %}<td><details><summary>Edit details</summary>
+          <form method="post" class="form-grid">
+            <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+            <input type="hidden" name="supplier_id" value="{{supplier.id}}">
+            <label>Contact details <input name="contact" maxlength="500" value="{{supplier.contact}}" required></label>
+            <label>Accredited Since <input name="accredited_since" type="date" value="{{supplier.accredited_since}}" required></label>
+            <button class="btn" type="submit">Save details</button>
+          </form>
+        </details></td>{% endif %}
+      </tr>
+      {% else %}<tr><td colspan="{{4 if admin and not workflow_preview else 3}}">No suppliers found.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

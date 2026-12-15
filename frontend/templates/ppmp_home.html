@@ -11,6 +11,8 @@
   <div class="toolbar ppmp-workspace-heading">
     <div><h3>PPMP</h3><p class="muted">Choose a PPMP category or search the inventory workbook for source items.</p></div>
     <a class="btn primary" href="{{url_for('ppmp_dataset')}}">{{icon('box')}} Open Inventory Item Source</a>
+    {% if catalog_ready %}<a class="btn" href="{{url_for('item_catalog')}}">Item Catalog</a>{% endif %}
+    {% if signed_archive_ready %}<a class="btn" href="{{url_for('signed_ppmp_archive')}}">Signed PPMP Archive</a>{% endif %}
   </div>
   <div class="ppmp-category-cards">
     {% for category, description, glyph in [('DBM','Government warehouse items.','box'),('NON-DBM','Private supplier items outside DBM.','box'),('LIB','Budget items such as travel, meals, training and wages.','report')] %}
@@ -38,7 +40,9 @@
   <div class="modal-head"><div class="modal-icon">{{icon('edit')}}</div><div><h3 id="editorTitle">Edit PPMP item</h3><p class="muted">Edit saved fields before the PPMP is reviewed and approved.</p></div><button type="button" class="modal-x" data-editor-close aria-label="Close editor">×</button></div>
   <form id="savedPPMPForm" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_index" id="saved_item_index" value="0">
     <div class="editor-scroll"><div class="selected-strip"><label for="editorItemSelect">Selected item</label><div class="selected-nav"><select id="editorItemSelect"></select><span class="position" id="editorPosition">1 of 1</span><button type="button" class="btn small" id="editorPrev" aria-label="Previous item">‹</button><button type="button" class="btn small" id="editorNext" aria-label="Next item">›</button></div></div>
-    {{editor_fields('s_', true)}}</div>
+      {{editor_fields('s_', true)}}
+      <label>Budget Code <input id="s_budget_code" name="budget_code" maxlength="80"></label>
+    </div>
     <div class="modal-footer"><span class="muted" id="editorCount"></span><div class="actions"><button type="button" class="btn" data-editor-close>Cancel</button><button type="submit" class="btn primary">Save changes</button></div></div>
   </form>
 </dialog>

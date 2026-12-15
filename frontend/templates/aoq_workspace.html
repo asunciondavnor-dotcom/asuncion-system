@@ -20,6 +20,13 @@
 {% else %}
 {% set official=official_aoq|default(none) %}{% if request.args.get('new')=='1' %}{% set ocr_data=none %}{% endif %}
 {% set matrix=workspace_quotes %}
+{% if catalog_ready %}<p><a class="btn" href="{{url_for('supplier_directory')}}">Supplier Directory</a></p>{% endif %}
+{% if official and catalog_ready %}
+{% include 'quotation_reference_summary.html' %}
+{% if not quotation_reference and official.status=='For Review' and can_authorize('aoq') and not workflow_preview %}
+<p><a class="btn" href="{{url_for('quotation_references',id=official.id)}}">Link budget codes and supplier</a></p>
+{% endif %}
+{% endif %}
 <ol class="aoq-steps" aria-label="AOQ progress"><li {% if not ocr_data and not official %}aria-current="step"{% endif %}>1. Upload</li><li {% if ocr_data and ocr_data.get('selected_winner_index',-1)|int<0 %}aria-current="step"{% endif %}>2. Choose Supplier</li><li {% if ocr_data and ocr_data.get('selected_winner_index',-1)|int>=0 %}aria-current="step"{% endif %}>3. Save Selection</li><li {% if official %}aria-current="step"{% endif %}>4. Approve{% if official %} — {{official.status}}{% endif %}</li></ol>
 {% if not official and not ocr_data %}<section class="card" id="aoq-upload-panel"><h3>Upload AOQ</h3>
 {% if not independent_aoq %}<p class="notice">Upload requires the authorized procurement workflow.</p>{% endif %}

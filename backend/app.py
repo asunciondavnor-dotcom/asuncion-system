@@ -1,4 +1,6 @@
 import revised_procurement_v1 as revised_procurement
+import procurement_catalog
+import signed_ppmp
 from flask import Flask, render_template, request, redirect, url_for, flash, send_from_directory, Response, abort, jsonify
 import os, json, datetime, random, re, shutil, csv, io, secrets
 from decimal import Decimal, InvalidOperation
@@ -2898,7 +2900,29 @@ def ppmp_home():
         # PPMPs already read successfully, or expose connection diagnostics.
         app.logger.warning('PPMP source status unavailable [DATASET_STATUS_UNAVAILABLE].')
         dataset_status = dict(config=None, sheets=[], unavailable=True)
-    return render_template('ppmp_home.html', active='ppmp', rows=rows, dataset_status=dataset_status, title='PPMP Preparation')
+    return render_template('ppmp_home.html', active='ppmp', rows=rows, dataset_status=dataset_status,
+                           catalog_ready=procurement_catalog.enabled(lambda sql: q(sql,one=True)),
+                           signed_archive_ready=signed_ppmp.ready(q), title='PPMP Preparation')
+
+
+@app.route('/ppmp/catalog')
+def item_catalog():
+    return procurement_catalog.item_catalog(globals())
+
+
+@app.route('/ppmp/signed-scans', methods=['GET', 'POST'])
+def signed_ppmp_archive():
+    return signed_ppmp.archive(globals())
+
+
+@app.route('/ppmp/signed-scans/<int:id>', methods=['GET', 'POST'])
+def signed_ppmp_detail(id):
+    return signed_ppmp.detail(globals(), id)
+
+
+@app.get('/ppmp/signed-scans/<int:id>/original')
+def signed_ppmp_original(id):
+    return signed_ppmp.original(globals(), id)
 
 
 @app.route('/ppmp/<int:id>/view')
@@ -2916,13 +2940,17 @@ def ppmp_review(id):
     status = str(d.get('status') or 'Draft')
     can_review = status == 'Draft' and current_role() in ('Admin', 'Staff')
     can_approve = status == 'Reviewed' and can_authorize('ppmp')
+    records = [
+        {'label': 'PPMP Category', 'value': d.get('type') or '—'},
+        {'label': 'Source Type', 'value': ppmp_source_label(d.get('source_type')) or 'Manual / Imported'},
+    ]
+    if signed_ppmp.ready(q):
+        records.append({'label': 'Signed PPMP', 'value': 'View attached scans',
+                        'url': url_for('signed_ppmp_archive', ppmp_no=d['no'])})
     return render_review_page(
         active='ppmp', title=f'Review PPMP {d["no"]}', document_type='Project Procurement Management Plan',
         document_no=d['no'], status=status, created_at=d.get('created_at'),
-        linked_records=[
-            {'label': 'PPMP Category', 'value': d.get('type') or '—'},
-            {'label': 'Source Type', 'value': ppmp_source_label(d.get('source_type')) or 'Manual / Imported'},
-        ],
+        linked_records=records,
         summary=[
             {'label': 'Office', 'value': d.get('office') or '—'},
             {'label': 'Fiscal Year', 'value': d.get('year') or '—'},
@@ -3112,6 +3140,12 @@ def ppmp_update_saved_items(id):
         selected_index = 0
     if selected_index < 0 or selected_index >= len(items):
         selected_index = 0
+    original_catalog_identity = procurement_catalog.item_identity(items[selected_index])
+    if 'budget_code' in request.form:
+        try:
+            items[selected_index]['Budget Code'] = procurement_catalog.budget_code(request.form['budget_code'])
+        except ValueError as error:
+            abort(422, description=str(error))
     field_map = {
         'general': 'General Description and Objective of the Project to be Procured',
         'type': 'Type of the Project to be Procured',
@@ -3147,6 +3181,8 @@ def ppmp_update_saved_items(id):
             else:
                 items[selected_index][item_key] = _text_value(value)
     items[selected_index] = normalize_excel_row(items[selected_index], row['type'])
+    if items[selected_index].get('_Catalog Item ID') and procurement_catalog.item_identity(items[selected_index]) != original_catalog_identity:
+        abort(422, description='A catalog-linked item must keep its approved name, specification and unit.')
     errors = planning_item_errors([items[selected_index]])
     if errors:
         flash('Changes were not saved. ' + ' '.join(errors))
@@ -3543,6 +3579,7 @@ def aoq():
         ocr_data=ocr_data or None, selected_pr=selected_pr, title='Quotation Evaluation (AOQ)',
         history=document_history.listing(globals(),'aoq') if workspace_tab=='history' else None,
         supported_aoq_formats=', '.join(sorted(x.upper().lstrip('.') for x in ALLOWED_OCR_EXTENSIONS)),
+        catalog_ready=procurement_catalog.enabled(lambda sql: q(sql,one=True)),
     )
 
 
@@ -3575,10 +3612,22 @@ def aoq_review(id):
     private=q("select payload from psms_documents.aoq_drafts where official_aoq_id=? and owner_id=? and status='CONFIRMED' order by updated_at desc limit 1",(id,session.get('user_id')),one=True) if workflow_active else None
     reviewed=parse_json_object(private.get('payload')) if private else {}
     reviewed['suppliers']=suppliers
+    catalog_ready=procurement_catalog.enabled(lambda sql: q(sql,one=True))
+    references=procurement_catalog.quotation_reference(globals(),id,d['winning_items']) if catalog_ready else None
     return render_template('aoq_workspace.html',active='aoq',title='Quotation Evaluation (AOQ)',
         workspace_tab='workspace',rows=[],ocr_data=None,official_aoq=d,linked_po=linked_po,
         workspace_quotes=aoq_workspace.quotations(reviewed,d), original_references=original_references,
-        independent_aoq=workflow_active,history=None)
+        independent_aoq=workflow_active,history=None,catalog_ready=catalog_ready,quotation_reference=references)
+
+
+@app.route('/suppliers', methods=['GET','POST'])
+def supplier_directory():
+    return procurement_catalog.supplier_directory(globals())
+
+
+@app.route('/aoq/<int:id>/references', methods=['GET','POST'])
+def quotation_references(id):
+    return procurement_catalog.save_quotation_reference(globals(),id)
 
 @app.route('/aoq/<int:id>/source')
 def aoq_source_file(id):
@@ -3644,7 +3693,9 @@ def po():
         aoq_id=revised_procurement.identifier(request.args['aoq_id'])
         selected_aoq=next((a for a in aoqs if a['id']==aoq_id),None)
         if selected_aoq:review_items=parse_items(selected_aoq.get('winning_offer'))
-    return render_template('po.html',active='po',rows=rows,aoqs=aoqs,title='Purchase Orders',
+    source_aoq_id=selected_po['aoq_id'] if selected_po else selected_aoq['id'] if selected_aoq else None
+    references=procurement_catalog.quotation_reference(globals(),source_aoq_id,review_items)
+    return render_template('po.html',active='po',rows=rows,aoqs=aoqs,title='Purchase Orders',quotation_reference=references,
         revised_workflow_active=revised_procurement.enabled(globals()),selected_po=selected_po,
         selected_aoq=selected_aoq,review_items=review_items,can_approve=can_approve,original_references=original_references)
 
@@ -3665,7 +3716,8 @@ def po_print(id):
     if not row:
         abort(404)
     items=parse_items(row['items'])
-    return render_template('print_po.html', row=row, items=items, display_items=review_item_rows(items), **managed_signatories.print_context(conn, 'po', dict(row)), title='Print PO')
+    references=procurement_catalog.quotation_reference(globals(),row['aoq_id'],items)
+    return render_template('print_po.html', row=row, items=items, display_items=review_item_rows(items), quotation_reference=references, **managed_signatories.print_context(conn, 'po', dict(row)), title='Print PO')
 
 def nlp_item_comparison(pr_items_json, po_items_json):
     """Read original item schedules for advisory display only; never feed inference."""

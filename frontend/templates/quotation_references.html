@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block record_filters %}{% endblock %}
+{% block record_pagination %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Quotation References · {{quote.no}}</h2>
+  <a class="btn" href="{{url_for('aoq',aoq_id=quote.id)}}">Back to quotation</a>
+  <form method="get" class="actions">
+    <input type="hidden" name="_nav" value="{{navigation_token()}}">
+    <label>Approved purchase request
+      <select name="pr_id">
+        <option value="">No request selected</option>
+        {% for record in requests %}<option value="{{record.id}}" {{'selected' if pr and pr.id==record.id}}>{{record.no}}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn" type="submit">Show request items</button>
+  </form>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+    <input type="hidden" name="pr_id" value="{{pr.id if pr else ''}}">
+    {% if pr %}
+    <p>Select the approved request line that supports the budget code for each quoted item.</p>
+    {% for item in items %}
+    <label>{{loop.index}}. {{item.get('item') or item.get('Item Name')}} · {{item.get('qty')}} {{item.get('unit')}}
+      {% if item.get('description') %}· {{item.description}}{% endif %}
+      <select name="line_{{loop.index0}}" required>
+        <option value="">Select request line</option>
+        {% for line in lines %}
+        <option value="{{loop.index}}" {{'disabled' if not line.get('Budget Code')}}>{{loop.index}}. {{line.get('Item Name') or line.get('item')}} · {{line.get('Quantity') or line.get('qty')}} {{line.get('Unit') or line.get('unit')}} · {{line.get('Budget Code') or 'No budget code'}}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    {% endif %}
+    {% if supplier %}
+    <label><input type="checkbox" name="link_supplier" value="yes"> Link {{supplier.name}} from the Supplier Directory</label>
+    {% else %}
+    <p>The winning supplier has no matching name in the <a href="{{url_for('supplier_directory')}}">Supplier Directory</a>.</p>
+    {% endif %}
+    <label><input type="checkbox" name="confirm" value="yes" required> I checked these references against the approved request and the winning quotation.</label>
+    <button class="btn primary" type="submit" {{'disabled' if not (pr or supplier)}}>Confirm references</button>
+  </form>
+</section>
+{% endblock %}

@@ -109,7 +109,7 @@ def inventory_reference_items(document):
     return items
 
 
-def photographed_ppmp_items(path, deadline=None):
+def photographed_ppmp_items(path, deadline=None, *, scan_metadata=None):
     """Second pass on the item column of a photographed, numbered PPMP form."""
     from PIL import Image, ImageOps
     import numpy as np
@@ -140,7 +140,12 @@ def photographed_ppmp_items(path, deadline=None):
                 return str(target)
 
             image=ImageOps.exif_transpose(original).convert('L')
-            header=ocr_input(image.crop((0,0,image.width,int(image.height*.49))))
+            signed = scan_metadata is not None
+            scale = 2 if signed else 1
+            header = image.crop((0,0,image.width,int(image.height*(.40 if signed else .49))))
+            if signed:
+                header = ImageOps.autocontrast(header).resize((header.width*scale,header.height*scale))
+            header=ocr_input(header)
             data=pytesseract.image_to_data(header,config='--oem 3 --psm 11',
                         output_type=pytesseract.Output.DICT,timeout=timeout(32 if render_budget else 18))
             if not re.search(r'project\s+procurement',' '.join(data['text']),re.I):return []
@@ -148,24 +153,25 @@ def photographed_ppmp_items(path, deadline=None):
             for index,value in enumerate(data['text'][:-1]):
                 col=data['text'][index+1]
                 if value.casefold()=='column' and col in ('2','3','4') and abs(data['top'][index]-data['top'][index+1])<max(5,data['height'][index]):
-                    anchors[col]=(data['left'][index],data['top'][index]+data['height'][index],data['height'][index])
+                    anchors[col]=(data['left'][index]//scale,(data['top'][index]+data['height'][index])//scale,data['height'][index]//scale)
             if not {'2','3','4'}<=anchors.keys():return []
             a,b,c=[anchors[key] for key in ('2','3','4')]
             if not a[0]<b[0]<c[0] or max(v[1] for v in anchors.values())-min(v[1] for v in anchors.values())>3*b[2]:return []
-            left=max(0,round(b[0]-(b[0]-a[0])*.52))
-            right=round(b[0]+(c[0]-b[0])*.76)
+            left=max(0,round(b[0]-(b[0]-a[0])*(.54 if signed else .52)))
+            right=round(b[0]+(c[0]-b[0])*(.85 if signed else .76))
             top=b[1]+max(1,b[2]//4)
-            bottom=min(image.height,top+round(image.height*.36))
+            bottom=min(image.height,top+round(image.height*(.40 if signed else .36)))
             def prepared_crop(box):
                 pixels=np.array(ImageOps.autocontrast(image.crop(box)))
-                mask=pixels<np.percentile(pixels,30)
+                mask=pixels<np.percentile(pixels,33 if signed else 30)
                 # An odd horizontal or vertical opening is a one-dimensional
                 # minimum filter followed by a maximum filter on the same axis.
                 def line_opening(size,axis):
                     eroded=ndimage.minimum_filter1d(mask,size,axis=axis,mode='constant')
                     return ndimage.maximum_filter1d(eroded,size,axis=axis,mode='constant')
-                pixels[line_opening(19,1) | line_opening(25,0)]=255
-                return ImageOps.expand(Image.fromarray(pixels).resize((pixels.shape[1]*2,pixels.shape[0]*2)),15,'white')
+                pixels[line_opening(19,1) | line_opening(21 if signed else 25,0)]=255
+                size=3 if signed else 2
+                return ImageOps.expand(Image.fromarray(pixels).resize((pixels.shape[1]*size,pixels.shape[0]*size)),15,'white')
             if right-left<30 or bottom-top<30:return []
             crop=prepared_crop((left,top,right,bottom))
             lines=pytesseract.image_to_string(ocr_input(crop),config='--oem 3 --psm 6',
@@ -177,7 +183,29 @@ def photographed_ppmp_items(path, deadline=None):
                                                      timeout=timeout(26 if render_budget else 13)).splitlines()
             except (RuntimeError,TimeoutError):
                 pass
+            if signed:
+                for index, word in enumerate(data['text']):
+                    if not word.casefold().endswith('unit:'):
+                        continue
+                    line_key = tuple(data[key][index] for key in ('block_num','par_num','line_num'))
+                    office = ' '.join(value for j,value in enumerate(data['text'][index+1:],index+1)
+                        if value and tuple(data[key][j] for key in ('block_num','par_num','line_num')) == line_key)
+                    if office:
+                        scan_metadata['Implementing office'] = office
+                    unit_y=data['top'][index]//scale
+                    if unit_y>25:
+                        year_crop=image.crop((0,unit_y-27,min(image.width,a[0]),unit_y-2))
+                        year_crop=ImageOps.autocontrast(year_crop).resize((year_crop.width*3,year_crop.height*3))
+                        try:
+                            year_text=pytesseract.image_to_string(ocr_input(year_crop),config='--oem 3 --psm 7',timeout=timeout(8))
+                        except (RuntimeError,TimeoutError):
+                            break
+                        year=re.search(r'fiscal\s+year\W*(20\d{2})',year_text,re.I)
+                        if year:scan_metadata['Fiscal year']=year[1]
+                    break
     def item_lines(values):
+        if scan_metadata is not None:
+            return [line.strip(' |[]_~\t') for line in values if re.search(r'[a-z]{3}',line,re.I)]
         return [line.strip(' |[]_~\t') for line in values if re.search(
             r'\b(?:btls?|btis|bts|bils|bls|pcs?|pes|rolls?|sets?|lengths?)\b|^\W*\d+\s*seis\b',line,re.I)]
     lines,checks=item_lines(lines),item_lines(checks)
@@ -218,7 +246,7 @@ def workbook_items(document):
                 break
         else:
             continue
-        columns = {**ITEM_COLUMNS,**{label:label for label in WORKBOOK_PLANNING_COLUMNS}}
+        columns = {**ITEM_COLUMNS,**{label:label for label in WORKBOOK_PLANNING_COLUMNS}, 'Budget Code':'Budget Code'}
         positions = {key: headers.index(key.casefold()) for key in columns
                      if headers.count(key.casefold()) == 1}
         if not {'Item Name', 'Quantity'} <= positions.keys():
@@ -549,6 +577,7 @@ def clear_pending_items(api, sid):
 
 
 def review(api,sid):
+    import procurement_catalog as catalog
     sid=str(sid)
     admin=api['is_admin']()
     source=source_access(api, sid, 's.id,s.filename,s.extension,s.created_at,s.owner_id,s.extraction')
@@ -585,14 +614,19 @@ def review(api,sid):
                     durable.audit(api,con,'Returned Source Item for Correction','PPMP',draft['id'])
                     flash('Item returned to Staff for correction.')
                     return redirect(url_for('ppmp_intake'))
-                try:api['validated_ppmp_item_from_review'](fields,destination)
+                try:
+                    reviewed_item=api['validated_ppmp_item_from_review'](fields,destination)
+                    if 'budget_code' in request.form:
+                        fields['Budget Code']=catalog.budget_code(request.form['budget_code'])
                 except ValueError as error:abort(422,description=str(error))
+                if catalog.enabled(lambda sql: con.execute(sql).fetchone()):
+                    confidence['_catalog_item_id']=catalog.confirm_item(con, reviewed_item, request.form.get('reuse_catalog_item',''))
                 stamp=api['now']()
                 confidence['_item_approval']=dict(by=uid,at=stamp,category=destination)
                 confidence['_category_confirmed']=True
                 confidence['_category_assignment']=dict(category=destination,method='approval',by=uid,at=stamp)
-                con.execute('update ppmp_ocr_drafts set ppmp_category=?,confidence_json=?,updated_at=?,revision=revision+1 where id=?',
-                            (destination,durable.payload(confidence),stamp,draft['id']))
+                con.execute('update ppmp_ocr_drafts set ppmp_category=?,fields_json=?,confidence_json=?,updated_at=?,revision=revision+1 where id=?',
+                            (destination,durable.payload(fields),durable.payload(confidence),stamp,draft['id']))
                 api['log']('Confirmed Source Item','PPMP',str(draft['id']),'Assigned PPMP category '+destination,connection=con)
             flash(f'Item confirmed for PPMP use and assigned to {destination}.','success')
             return redirect(url_for('ppmp_intake_review',sid=sid,page=page))
@@ -610,7 +644,10 @@ def review(api,sid):
         fields={label:request.form['field_'+str(i)] for i,label in enumerate(labels)}
         if any(len(value)>5000 for value in fields.values()):abort(400)
         fields=api['normalize_reviewed_ocr_fields'](fields)
-        try:api['validated_ppmp_item_from_review'](fields,'UNASSIGNED')
+        try:
+            if 'budget_code' in request.form:
+                fields['Budget Code']=catalog.budget_code(request.form['budget_code'])
+            api['validated_ppmp_item_from_review'](fields,'UNASSIGNED')
         except ValueError as error:abort(422,description=str(error))
         with durable.transaction(api) as (con,uid):
             if action=='add':
@@ -633,6 +670,10 @@ def review(api,sid):
             expected=durable.revision(request.form.get('revision'))
             row=con.execute('select * from ppmp_ocr_drafts where id=? and source_id=? and owner_id=? for update',(did,sid,uid)).fetchone()
             if not row:abort(404)
+            if 'Budget Code' not in fields:
+                old_code=api['_json_dict'](row['fields_json']).get('Budget Code')
+                if old_code:
+                    fields['Budget Code']=old_code
             if row['revision']!=expected or row['converted'] or row['status'] in ('CANCELLED','CONVERTED_TO_PPMP'):
                 abort(409,description='This item changed or became official. Reopen its saved review; your submission was not applied.')
             confidence=api['_json_dict'](row['confidence_json'])
@@ -704,6 +745,7 @@ def review(api,sid):
     drafts=api['q']('select * from ppmp_ocr_drafts where '+where+' order by '+sorts[sort]+' limit 21 offset ?',(*params,(page-1)*20))
     has_next=len(drafts)>20;drafts=drafts[:20]
     items=[]
+    catalog_ready=api['current_role']() in ('Admin','Inspector') and catalog.enabled(lambda sql: api['q'](sql,one=True))
     for row in drafts:
         value=dict(row)
         value['fields']=api['_json_dict'](row['fields_json'])
@@ -711,6 +753,13 @@ def review(api,sid):
         value['suggestion']=value['confidence'].get('_category_suggestion') or dict(category=category(row['ppmp_category']),evidence='existing saved category')
         value['source_number']=(value['confidence'].get('_source_evidence') or {}).get('item_number','')
         value['item_reference']=durable.item_reference(row['id'])
+        if catalog_ready and value['confidence'].get('_intake_verified') and not value['confidence'].get('_item_approval'):
+            try:
+                reviewed_item=api['validated_ppmp_item_from_review'](value['fields'],category(row['ppmp_category']) or 'UNASSIGNED')
+            except ValueError:
+                pass
+            else:
+                value['catalog_match']=catalog.candidate(lambda sql, params: api['q'](sql,params,one=True),reviewed_item)
         items.append(value)
     def workspace_url(**changes):
         values={key:request.args[key] for key in request.args if key in ('q','sort','category','page','sheet') or key.startswith('h_')}

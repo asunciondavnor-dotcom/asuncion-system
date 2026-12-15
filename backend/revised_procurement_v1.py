@@ -301,6 +301,10 @@ def source_pair(api,pr_id,po_id):
     if ((po.get('legacy_pr_id') is not None and po['legacy_pr_id']!=pr_id)
         or (po.get('pr_id') is not None and po['pr_id']!=pr_id)):
         abort(409,description='The selected PR conflicts with this document\'s existing official relationship.')
+    from procurement_catalog import quotation_budget_request
+    budget_pr=quotation_budget_request(lambda sql, params=(): api['q'](sql,params,one=True),po['aoq_id'])
+    if budget_pr is not None and budget_pr!=pr_id:
+        abort(409,description='Select the approved request recorded for this quotation\'s budget codes.')
     return dict(pr),dict(po)
 
 def comparison(api,pr,po,*,manual_mapping=None,semantic=False):

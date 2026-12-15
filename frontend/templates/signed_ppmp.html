@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block record_filters %}{% endblock %}
+{% block record_pagination %}{% endblock %}
+{% block content %}
+<section class="card">
+  {% if scan %}
+  <h2>{{scan.filename}}</h2>
+  <div class="actions">
+    <a class="btn" href="{{url_for('signed_ppmp_archive')}}">Back to archive</a>
+    <a class="btn primary" href="{{url_for('signed_ppmp_original', id=scan.id)}}">Download signed original</a>
+  </div>
+  {% if scan.ppmp_no %}
+  <p>Attached to {{scan.ppmp_no}}.</p>
+  {% elif can_edit %}
+  <h3>Attach to an existing PPMP</h3>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+    <label>Existing PPMP number <input name="ppmp_no" type="text" maxlength="120" required></label>
+    <label><input type="checkbox" name="matching_confirmation" value="yes" required> I checked that the signed original belongs to this PPMP record.</label>
+    <button class="btn primary" type="submit">Attach signed original</button>
+  </form>
+  {% endif %}
+  <h3>OCR reading for review</h3>
+  {% if scan.extraction.warning %}<p>{{scan.extraction.warning}}</p>{% endif %}
+  {% if scan.extraction.metadata %}
+  <dl>
+    {% for label,value in scan.extraction.metadata.items() %}<dt>{{label}}</dt><dd>{{value}}</dd>{% endfor %}
+  </dl>
+  {% endif %}
+  {% set extracted_items = scan.extraction.get('items', []) %}
+  {% if extracted_items %}
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Line</th><th>Extracted item</th><th>Quantity</th><th>Unit</th></tr></thead>
+    <tbody>{% for item in extracted_items %}
+      <tr><td>{{loop.index}}</td><td>{{item.get('Item Name')}}</td><td>{{item.get('Quantity') or 'Verify from original'}}</td><td>{{item.get('Unit') or ''}}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% if scan.extraction.raw_text %}
+  <details><summary>Raw OCR text</summary><pre style="white-space:pre-wrap">{{scan.extraction.raw_text}}</pre></details>
+  {% elif not extracted_items and not scan.extraction.warning %}<p>OCR found no readable text. Download the original.</p>{% endif %}
+  {% else %}
+  <h2>Signed PPMP Archive</h2>
+  <p>Keep an original that was signed before scanning. The archive preserves the file and its OCR reading for review.</p>
+  <div class="actions">
+    <a class="btn" href="{{url_for('ppmp_home')}}">Back to PPMP</a>
+    <a class="btn" href="{{url_for('ppmp_intake')}}">Upload source items to create a PPMP</a>
+    {% if ppmp_no %}<a class="btn" href="{{url_for('signed_ppmp_archive')}}">View all signed scans</a>{% endif %}
+  </div>
+  {% if can_edit %}
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+    <label>Signed PPMP scan <input name="signed_file" type="file" accept=".pdf,.png,.jpg,.jpeg" required></label>
+    <label><input type="checkbox" name="signed_confirmation" value="yes" required> The original PPMP was signed before scanning.</label>
+    <button class="btn primary" type="submit">Archive and read scan</button>
+  </form>
+  {% endif %}
+  <h3>{{'Scans attached to '+ppmp_no if ppmp_no else 'Recent signed scans'}}</h3>
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Original file</th><th>Linked PPMP</th></tr></thead>
+    <tbody>{% for row in rows %}
+      <tr><td><a href="{{url_for('signed_ppmp_detail', id=row.id)}}">{{row.filename}}</a></td><td>{{row.ppmp_no or 'Awaiting attachment'}}</td></tr>
+    {% else %}<tr><td colspan="2">No signed scans found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}

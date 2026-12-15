@@ -119,6 +119,11 @@
       <input type="hidden" name="draft_id" value="{{item.id}}">
       <input type="hidden" name="revision" value="{{item.revision}}">
       <label>PPMP category<select name="category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{category}}" {{'selected' if category==(item.confidence.get('_staff_category') or item.suggestion.category)}}>{{category}}</option>{% endfor %}</select></label>
+      <label>Budget Code <input name="budget_code" maxlength="80" value="{{item.fields.get('Budget Code','')}}"></label>
+      {% if item.catalog_match %}
+      <p class="notice">Possible duplicate: CAT-{{item.catalog_match.id}} · {{item.catalog_match.item_name}} ({{item.catalog_match.unit}}){% if item.catalog_match.description %} · {{item.catalog_match.description}}{% endif %}</p>
+      <label><input type="checkbox" name="reuse_catalog_item" value="{{item.catalog_match.id}}" required> Reuse this catalog item for the requested quantity.</label>
+      {% endif %}
       <label><input type="checkbox" name="confirm_approval" value="yes" required> I checked the original document and confirm this item for PPMP use.</label>
       <button class="btn primary" type="submit">{{icon('check')}} Confirm item</button>
     </form>
@@ -138,6 +143,7 @@
       <input type="hidden" name="draft_id" value="{{item.id}}">
       <input type="hidden" name="revision" value="{{item.revision}}">
       {% for label in labels %}<label>{{field_names.get(label, label)}}<textarea name="field_{{loop.index0}}" rows="2" maxlength="5000">{{item.fields.get(label,'')}}</textarea></label>{% endfor %}
+      <label>Budget Code <input name="budget_code" maxlength="80" value="{{item.fields.get('Budget Code','')}}"></label>
       {% if item.confidence.get('_inspection_return_reason') %}<p class="notice full">{{item.confidence.get('_inspection_return_reason')}}</p>{% endif %}
       <label>Proposed PPMP category<select name="proposed_category" required><option value="">Choose category</option>{% for category in categories %}<option value="{{category}}" {{'selected' if category==(item.confidence.get('_staff_category') or item.suggestion.category)}}>{{category}}</option>{% endfor %}</select></label>
       <label class="full item-review-check"><input type="checkbox" name="confirm_review" value="yes" required> I verified the item details against the source.</label>
@@ -148,6 +154,8 @@
     {% elif not verified or approved %}
     <dl class="item-review-values"><div><dt>Category</dt><dd>{{item.ppmp_category if approved or item.converted else 'Assigned at approval'}}</dd></div>{% for label in labels if item.fields.get(label) %}<div><dt>{{field_names.get(label, label)}}</dt><dd>{{item.fields[label]}}</dd></div>{% endfor %}</dl>
     {% endif %}
+    {% if approved and item.fields.get('Budget Code') %}<p>Budget Code: {{item.fields['Budget Code']}}</p>{% endif %}
+    {% if item.confidence.get('_catalog_item_id') %}<p>Catalog item: CAT-{{item.confidence['_catalog_item_id']}}</p>{% endif %}
     <details class="item-review-evidence"><summary>What the file showed for this item</summary>
       {% if evidence.get('reference_row') %}<p>Excel row {{evidence.reference_row}}. On hand {{evidence.on_hand}} {{evidence.source_unit}}. Historical value {{evidence.historical_value}}.</p>{% endif %}
       <pre class="raw-ocr-pre intake-source-text">{{evidence.get('text','No original text was found for this item.') }}</pre>

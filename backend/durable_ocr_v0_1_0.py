@@ -476,12 +476,18 @@ def create_reviewed_ocr(api,ptype,con,uid,ids,creation=None):
             creation_item_error(temp_id,'Reviewed data changed. Reopen and confirm this item again.',409)
         if row['status']!='REVIEWED' or not row['reviewed']:
             creation_item_error(temp_id,'Review and correct this item before creating an official draft.')
-        fields=api['normalize_reviewed_ocr_fields'](api['_json_dict'](row['fields_json']))
+        stored_fields=api['_json_dict'](row['fields_json'])
+        fields=api['normalize_reviewed_ocr_fields'](stored_fields)
         try:item=api['validated_ppmp_item_from_review'](fields,ptype)
         except ValueError:creation_item_error(temp_id,'Stored review fields are invalid. Reopen this item review.')
+        if stored_fields.get('Budget Code'):
+            item['Budget Code']=stored_fields['Budget Code']
+        confidence=api['_json_dict'](row['confidence_json'])
+        if confidence.get('_catalog_item_id'):
+            item['_Catalog Item ID']=confidence['_catalog_item_id']
         budget=api['parse_currency_decimal'](item.get(api['OCR_PPMP_FIELDS']['budget']['label']))
         if budget is None:creation_item_error(temp_id,'Estimated Budget is invalid. Correct this item before continuing.')
-        document_metadata=api['_json_dict'](row['confidence_json']).get('_document_metadata') or {}
+        document_metadata=confidence.get('_document_metadata') or {}
         source_year=str(document_metadata.get('fiscal_year') or '')
         year=int(source_year) if re.fullmatch(r'20\d{2}',source_year) else api['current_year']()
         office=str(document_metadata.get('office') or '').strip() or 'General Services Office'

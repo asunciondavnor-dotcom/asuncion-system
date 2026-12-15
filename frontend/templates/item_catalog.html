@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block record_filters %}{% endblock %}
+{% block record_pagination %}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Item Catalog</h2>
+  <form method="get" class="actions">
+    <input type="hidden" name="_nav" value="{{navigation_token()}}">
+    <label>Item name <input name="q" type="search" maxlength="200" value="{{search}}"></label>
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Item code</th><th>Item name</th><th>Description</th><th>Unit</th><th>Reference unit cost</th></tr></thead>
+    <tbody>{% for item in items %}
+      <tr><th scope="row">CAT-{{item.id}}</th><td>{{item.item_name}}</td><td>{{item.description}}</td><td>{{item.unit}}</td><td>{{item.reference_unit_cost|money if item.reference_unit_cost is not none else 'Not recorded'}}</td></tr>
+    {% else %}<tr><td colspan="5">No catalog items found.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}
