@@ -820,3 +820,29 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 @media(max-width:620px) {
   .verification-workspace .record-filter-bar label:first-of-type { grid-column: 1/-1; }
 }
+
+.supplier-directory {
+  display: grid;
+  gap: 16px;
+}
+.supplier-directory > .card { min-width: 0; }
+.supplier-directory h2 { margin: 0 0 16px; font-size: 1.25rem; }
+.supplier-directory-search { max-width: 640px; }
+.supplier-directory .table-scroll { margin-top: 16px; }
+.supplier-directory .table :is(th, td) { overflow-wrap: anywhere; vertical-align: top; }
+.supplier-directory time { white-space: nowrap; }
+#mainContent .supplier-directory-edit {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 10px;
+}
+#mainContent .supplier-directory-edit label { flex: auto; }
+.supplier-directory .supplier-directory-empty {
+  margin: 16px 0 0;
+  padding: 24px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: #f6f8f7;
+  color: var(--muted);
+  text-align: center;
+}

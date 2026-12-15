@@ -1,40 +1,60 @@
 {% extends 'base.html' %}
+{% from 'procurement_ui.html' import aoq_icon %}
+{% block head_extra %}<link rel="stylesheet" href="{{url_for('static', filename='css/procurement-workflow.css', v='supplier-directory-1')}}">{% endblock %}
 {% block record_filters %}{% endblock %}
 {% block record_pagination %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Supplier Directory</h2>
-  <form method="get" class="actions">
-    <input type="hidden" name="_nav" value="{{navigation_token()}}">
-    <label>Supplier name <input name="q" type="search" maxlength="200" value="{{search}}"></label>
-    <button class="btn" type="submit">Search</button>
-  </form>
-  {% if admin and not workflow_preview %}
-  <form method="post" class="form-grid">
-    <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
-    <label>Supplier name <input name="name" maxlength="200" required></label>
-    <label>Contact details <input name="contact" maxlength="500" required></label>
-    <label>Accredited Since <input name="accredited_since" type="date" required></label>
-    <button class="btn primary" type="submit">Add supplier</button>
-  </form>
+{% set can_manage = admin and not workflow_preview %}
+<div class="supplier-directory">
+  {% if can_manage %}
+  <section class="card" aria-labelledby="add-supplier-heading">
+    <h2 id="add-supplier-heading">Add supplier</h2>
+    <form method="post" class="record-filter-controls">
+      <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+      <label>Supplier name <input name="name" maxlength="200" required></label>
+      <label>Contact details <input name="contact" maxlength="500" required></label>
+      <label>Accredited since <input name="accredited_since" type="date" required></label>
+      <button class="btn primary" type="submit">Add supplier</button>
+    </form>
+  </section>
   {% endif %}
-  <div class="table-scroll"><table class="table">
-    <thead><tr><th>Supplier</th><th>Contact details</th><th>Accredited Since</th>{% if admin and not workflow_preview %}<th>Actions</th>{% endif %}</tr></thead>
-    <tbody>
+  <section class="card" aria-labelledby="registered-suppliers-heading">
+    <h2 id="registered-suppliers-heading">Registered suppliers</h2>
+    <form method="get" class="record-filter-controls supplier-directory-search">
+      <input type="hidden" name="_nav" value="{{navigation_token()}}">
+      <label for="supplier-search">Supplier name
+        <span class="record-filter-search-field">
+          {{aoq_icon('search')}}
+          <input id="supplier-search" name="q" type="search" maxlength="200" value="{{search}}">
+        </span>
+      </label>
+      <div class="record-filter-actions">
+        <button class="btn primary" type="submit">Search</button>
+        {% if search %}<a class="btn record-filter-clear" href="{{url_for('supplier_directory')}}">Clear search</a>{% endif %}
+      </div>
+    </form>
+    {% if suppliers %}
+    <div class="table-scroll" role="region" aria-label="Registered suppliers" tabindex="0"><table class="table">
+      <thead><tr><th scope="col">Supplier</th><th scope="col">Contact details</th><th scope="col">Accredited since</th>{% if can_manage %}<th scope="col">Actions</th>{% endif %}</tr></thead>
+      <tbody>
       {% for supplier in suppliers %}
-      <tr><th scope="row">{{supplier.name}}</th><td>{{supplier.contact}}</td><td>{{supplier.accredited_since}}</td>
-        {% if admin and not workflow_preview %}<td><details><summary>Edit details</summary>
-          <form method="post" class="form-grid">
+      <tr><td><strong>{{supplier.name}}</strong></td><td>{{supplier.contact}}</td><td><time datetime="{{supplier.accredited_since}}">{{supplier.accredited_since.strftime('%b %d, %Y')}}</time></td>
+        {% if can_manage %}<td><details><summary>Edit details</summary>
+          <form method="post" class="record-filter-controls supplier-directory-edit">
             <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
             <input type="hidden" name="supplier_id" value="{{supplier.id}}">
             <label>Contact details <input name="contact" maxlength="500" value="{{supplier.contact}}" required></label>
-            <label>Accredited Since <input name="accredited_since" type="date" value="{{supplier.accredited_since}}" required></label>
+            <label>Accredited since <input name="accredited_since" type="date" value="{{supplier.accredited_since}}" required></label>
             <button class="btn" type="submit">Save details</button>
           </form>
         </details></td>{% endif %}
       </tr>
-      {% else %}<tr><td colspan="{{4 if admin and not workflow_preview else 3}}">No suppliers found.</td></tr>{% endfor %}
-    </tbody>
-  </table></div>
-</section>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <p class="empty-state supplier-directory-empty" role="status">{{'No suppliers match your search.' if search else 'No suppliers have been registered yet.'}}</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
