@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="{{url_for('static',filename='css/confirmation-dialog.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='css/integrated.css',v='workspace-focus-1')}}">
 <script defer src="{{url_for('static',filename='js/confirm-actions.js')}}"></script>
-<script defer src="{{url_for('static',filename='js/ui.js',v='workspace-table-labels-2')}}"></script>
+<script defer src="{{url_for('static',filename='js/ui.js',v='workspace-navigation-1')}}"></script>
 <script defer src="{{url_for('static',filename='js/live-updates.js')}}"></script>
 {% if not workflow_preview and current_account %}<script defer src="{{ url_for('static', filename='js/activity-notifications.js') }}"></script>{% endif %}
 {% if active in ['ppmp','app','pr','aoq','po','nlp','iar','inventory','users','account','audit','reports','signatories'] and not workflow_preview %}<script defer src="{{url_for('static',filename='js/procurement-workspace.js',v='shared-filters-1')}}"></script>{% endif %}
@@ -20,7 +20,7 @@
 <script defer src="{{url_for('static',filename='js/record-selectors.js')}}"></script>
 {% if config.get('RENDER_MODEL_PREPARATION') and not workflow_preview and active in ('ppmp','nlp') %}<script defer src="{{url_for('static',filename='js/model-preparation.js')}}"></script>{% endif %}
 {% block head_extra %}{% endblock %}
-<link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-4')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-5')}}">
 </head><body data-workflow-preview="{{'true' if workflow_preview else 'false'}}" data-sync-url="{{url_for('sync_revisions')}}" data-sync-topics='{{([] if workflow_preview else sync_topics(active))|tojson}}' class="reference-shell{% if desktop_design %} desktop-design desktop-{{desktop_design}}{% endif %}{% if active=='dashboard' %} approved-dashboard{% endif %}{% if active in ['ppmp','app','pr','aoq','po','nlp'] %} procurement-page{% endif %}">
 <a class="skip-link" href="#mainContent">Skip to content</a>
 <div class="nav-scrim" id="navScrim" hidden></div>
@@ -30,7 +30,7 @@
   <nav class="nav">
     {% if not workflow_preview and session.get('role')=='Admin' %}<a class="{{'active' if active=='dashboard'}}" href="{{url_for('dashboard')}}" {% if active=='dashboard' %}aria-current="page"{% endif %}>{{icon('dashboard')}}Dashboard{% if active=='dashboard' %}<span class="active-dot"></span>{% endif %}</a>{% endif %}
     <div class="nav-title">Procurement planning</div>
-    {% if not workflow_preview %}<button class="nav-parent {{'active-parent' if active=='ppmp'}}" id="ppmpToggle" aria-expanded="{{ 'true' if active=='ppmp' else 'false' }}" aria-controls="ppmpSub">{{icon('document')}}<span>PPMP Preparation</span>{{icon('chevron')}}</button>
+    {% if not workflow_preview %}<button type="button" class="nav-parent {{'active-parent' if active=='ppmp'}}" id="ppmpToggle" aria-expanded="{{ 'true' if active=='ppmp' else 'false' }}" aria-controls="ppmpSub">{{icon('document')}}<span>PPMP Preparation</span>{{icon('chevron')}}</button>
     <div class="sub" id="ppmpSub" {% if active!='ppmp' %}hidden{% endif %}>
       <a href="{{url_for('ppmp_home')}}">PPMP Overview</a>
       {% for category in ['DBM','NON-DBM','LIB'] %}<a class="{{'active' if request.endpoint=='ppmp_type' and request.view_args.get('ptype')==category}}" href="{{url_for('ppmp_type',ptype=category)}}">{{category}}</a>{% endfor %}

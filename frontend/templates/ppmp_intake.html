@@ -24,7 +24,7 @@
 {% block content %}
 <div class="intake-readable">
 <div class="toolbar intake-page-heading">
-  <div><h2>Upload item document</h2><p class="muted">Upload a scan or workbook, then review the extracted items before confirmation.</p></div>
+  <div><h2>Upload item document</h2><p class="muted">Upload a scan or workbook and review the extracted items.</p></div>
   <a class="btn" href="{{url_for('ppmp_dataset')}}">{{icon('box')}} Inventory Item Source</a>
 </div>
 {% if can_prepare %}
@@ -34,7 +34,7 @@
     <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
     <label>Item document <input type="file" name="ocr_file" accept=".xlsx,.xlsm,.pdf,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.csv,.docx,.txt" required></label>
     <div class="actions"><button class="btn primary">{{icon('upload')}} Upload and read items</button><a class="btn" href="{{url_for('item_upload_sample')}}">{{icon('download')}} Download Excel sample</a></div>
-    <p class="muted">Upload a scan or an Excel list. Use the Excel sample as a guide. If you upload official PPMP paperwork, use the signed original.</p>
+    <p class="muted">Use the Excel sample as a guide. For an official PPMP, upload the signed original.</p>
     <p data-processing-message hidden role="status"></p>
   </form>
 </section>
@@ -176,7 +176,7 @@
 {% if session.get('role') == 'Admin' %}
 <details class="card intake-original">
   <summary>Original extracted data</summary>
-  <p class="muted">These are the values first read from the document. You can correct them using Review in the item table above.</p>
+  <p class="muted">To correct extracted values, select Review in the item table above.</p>
   {% for worksheet in original_worksheets %}
   <div class="table-scroll intake-source-table" role="region" aria-label="Original data from {{worksheet.name}}" tabindex="0">
     <table class="table">

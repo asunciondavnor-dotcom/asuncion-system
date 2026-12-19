@@ -2,11 +2,11 @@
 /* AOQ reference composition is scoped below; other procurement pages retain their layout. */
 .procurement-workspace-hero { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:4px 0 24px; }
 .procurement-workspace-title { display:flex; align-items:center; gap:20px; min-width:0; }
-.procurement-workspace-title h2 { margin:0 0 7px; font-size:27px; }
+.procurement-workspace-title h2 { margin:0 0 7px; font-size:calc(27px + var(--desktop-font-increment, 0px)); }
 .procurement-workspace-title p { margin:0; color:var(--muted); }
 .procurement-workspace-mark { display:grid; place-items:center; width:72px; height:72px; flex:none; color:var(--green2); background:#def3e7; border-radius:16px; }
 .procurement-workspace-mark .icon { width:38px; height:38px; }
-.procurement-independence-note { display:flex; align-items:center; gap:12px; padding:14px 16px; border:1px solid #a5ddbf; border-radius:12px; background:#effaf4; color:var(--green2); font-size:12px; max-width:390px; }
+.procurement-independence-note { display:flex; align-items:center; gap:12px; padding:14px 16px; border:1px solid #a5ddbf; border-radius:12px; background:#effaf4; color:var(--green2); font-size:calc(12px + var(--desktop-font-increment, 0px)); max-width:390px; }
 .procurement-action-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin:26px 0 22px; }
 .procurement-action-card { display:flex; align-items:flex-start; gap:16px; padding:20px 17px; border:1px solid var(--line); border-radius:12px; background:#fafbfc; }
 .procurement-action-card.upload { background:linear-gradient(135deg,#f7fcf9,#edf8f1); border-color:#a7ddbe; }
@@ -15,15 +15,15 @@
 .upload .procurement-action-icon { background:#cdeedd; color:var(--green2); }
 .review .procurement-action-icon { background:#dceaff; color:var(--blue); }
 .procurement-action-icon .icon { width:30px; height:30px; }
-.procurement-action-card h3 { font-size:18px; margin:0 0 5px; }
-.procurement-action-card p { color:var(--muted); min-height:42px; margin:0 0 17px; font-size:13px; }
+.procurement-action-card h3 { font-size:calc(18px + var(--desktop-font-increment, 0px)); margin:0 0 5px; }
+.procurement-action-card p { color:var(--muted); min-height:42px; margin:0 0 17px; font-size:calc(13px + var(--desktop-font-increment, 0px)); }
 .procurement-action-card .btn { justify-content:center; min-width:210px; max-width:100%; }
 .procurement-action-card.review .btn { background:transparent; border-color:var(--blue); color:var(--blue); }
 .procurement-action-card.upload .btn { background:linear-gradient(var(--green),var(--green2)); }
 .procurement-mini-mark { display:inline-grid; place-items:center; width:34px; height:34px; flex:none; border-radius:8px; color:var(--green2); background:#def3e7; }
 .aoq-records { padding:19px 16px; border-radius:13px; box-shadow:0 3px 14px #14271b09; scroll-margin-top:20px; }
 .aoq-records-heading { display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:14px; }
-.aoq-records-heading h3 { display:flex; gap:13px; align-items:center; margin:0; font-size:20px; }
+.aoq-records-heading h3 { display:flex; gap:13px; align-items:center; margin:0; font-size:calc(20px + var(--desktop-font-increment, 0px)); }
 .aoq-record-controls { display:flex; align-items:center; gap:10px; flex:0 1 520px; }
 .aoq-search { flex:1; min-width:140px; }
 .aoq-search input { width:100%; min-height:42px; }
@@ -41,12 +41,12 @@
 .aoq-record-table .document-ref { min-width:145px; }
 .aoq-file { display:flex; align-items:center; gap:10px; min-width:200px; }
 .aoq-file a,.aoq-file span { overflow-wrap:anywhere; }
-.aoq-record-date { max-width:130px; font-size:12px; }
+.aoq-record-date { max-width:130px; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
 .aoq-record-actions { display:flex; align-items:center; gap:8px; }
 .aoq-row-menu { position:relative; }
 .aoq-row-menu > div { display:grid; gap:4px; padding:9px; border:1px solid var(--line); border-radius:8px; background:#fff; min-width:170px; }
-.aoq-row-menu a { display:block; padding:7px; font-size:12px; }
-.aoq-record-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:14px; font-size:12px; }
+.aoq-row-menu a { display:block; padding:7px; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
+.aoq-record-footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:14px; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
 .aoq-upload-panel { margin-top:20px; }
 .aoq-upload-panel > summary { cursor:pointer; color:var(--green2); font-weight:650; }
 .aoq-upload-panel[open] > summary { margin-bottom:18px; }
@@ -63,17 +63,17 @@
 .procurement-evidence-grid p,.procurement-evidence-grid dd { overflow-wrap:anywhere; }
 .procurement-workflow { margin: 0 0 20px; }
 .procurement-workflow ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0; margin: 0; list-style: none; }
-.procurement-workflow a { display: flex; align-items: center; gap: 8px; height: 100%; padding: 10px; border: 1px solid var(--line, #dce5df); border-radius: 6px; background: #fff; color: inherit; font-size: 12px; text-decoration: none; }
+.procurement-workflow a { display: flex; align-items: center; gap: 8px; height: 100%; padding: 10px; border: 1px solid var(--line, #dce5df); border-radius: 6px; background: #fff; color: inherit; font-size: calc(12px + var(--desktop-font-increment, 0px)); text-decoration: none; }
 .procurement-workflow a[aria-current="step"] { border-color: #07543c; background:linear-gradient(135deg,var(--green2),var(--green)); color:white; font-weight:650; }
 .procurement-stage-number { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: #edf1ee; font-weight: 650; }
 .procurement-workflow a[aria-current="step"] .procurement-stage-number { background:white; color:var(--green2); }
-.procurement-workflow > p { margin: 9px 0 0; font-size: 12px; }
+.procurement-workflow > p { margin: 9px 0 0; font-size: calc(12px + var(--desktop-font-increment, 0px)); }
 .procurement-workflow ol { gap:20px; }
 .procurement-workflow li { position:relative; }
 .procurement-workflow a { min-height:76px; border-radius:12px; background:linear-gradient(#fff,#f8f8f9); padding:12px; }
-.procurement-workflow li:not(:last-child)::after { content:'→'; position:absolute; right:-18px; top:23px; color:#98a2b3; font-size:23px; pointer-events:none; }
+.procurement-workflow li:not(:last-child)::after { content:'→'; position:absolute; right:-18px; top:23px; color:#98a2b3; font-size:calc(23px + var(--desktop-font-increment, 0px)); pointer-events:none; }
 .procurement-stage-copy { display:grid; gap:3px; min-width:0; }
-.procurement-stage-copy small { font-size:11px; font-weight:400; line-height:1.35; }
+.procurement-stage-copy small { font-size:calc(11px + var(--desktop-font-increment, 0px)); font-weight:400; line-height:1.35; }
 .procurement-stage-number { flex-basis:32px; width:32px; height:32px; background:#fff; border:1px solid #98a2b3; }
 .procurement-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
 .procurement-source-grid > *, .procurement-source-panel { min-width: 0; }
@@ -81,7 +81,7 @@
 .procurement-source-item h4 { margin: 0 0 10px; }
 .procurement-source-item dl { margin: 0; }
 .procurement-source-item dl > div { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr); gap: 12px; margin: 0 0 8px; }
-.procurement-source-item dt { font-size: 12px; color: var(--muted, #627368); }
+.procurement-source-item dt { font-size: calc(12px + var(--desktop-font-increment, 0px)); color: var(--muted, #627368); }
 .source-value { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .procurement-page .procurement-evidence-form { display: grid; gap: 14px; }
 .procurement-evidence-form label { display: grid; gap: 6px; }
@@ -97,7 +97,7 @@
   .procurement-workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .procurement-source-grid { grid-template-columns: minmax(0, 1fr); }
   .procurement-source-item dl > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  .procurement-workspace-title{align-items:flex-start;gap:12px}.procurement-workspace-title h2{font-size:23px}.procurement-workspace-mark{width:52px;height:52px}.procurement-workspace-mark .icon{width:30px;height:30px}
+  .procurement-workspace-title{align-items:flex-start;gap:12px}.procurement-workspace-title h2{font-size:calc(23px + var(--desktop-font-increment, 0px))}.procurement-workspace-mark{width:52px;height:52px}.procurement-workspace-mark .icon{width:30px;height:30px}
   .aoq-record-controls{flex:1 1 100%;flex-wrap:wrap}.aoq-record-controls .aoq-search{flex-basis:100%}.procurement-action-card .btn{min-width:0;width:100%}
   .aoq-filter-panel > div{left:0;right:auto;width:min(240px,calc(100vw - 40px))}
   .aoq-history-workspace .history-filters,.procurement-evidence-grid{grid-template-columns:minmax(0,1fr)}
@@ -110,8 +110,8 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace { color:#101828; }
 .aoq-reference-workspace .procurement-workspace-hero { margin:0 8px 25px; min-height:72px; }
 .aoq-reference-workspace .procurement-workspace-title { gap:20px; }
-.aoq-reference-workspace .procurement-workspace-title h2 { font-size:29px; line-height:1.2; letter-spacing:-.8px; margin:0 0 7px; }
-.aoq-reference-workspace .procurement-workspace-title p { font-size:15px; line-height:1.5; color:#475467; }
+.aoq-reference-workspace .procurement-workspace-title h2 { font-size:calc(29px + var(--desktop-font-increment, 0px)); line-height:1.2; letter-spacing:-.8px; margin:0 0 7px; }
+.aoq-reference-workspace .procurement-workspace-title p { font-size:calc(15px + var(--desktop-font-increment, 0px)); line-height:1.5; color:#475467; }
 .aoq-reference-workspace .procurement-workspace-mark { background:linear-gradient(135deg,#e2f5ea,#d8f0e3); }
 .aoq-reference-workspace .procurement-workspace-mark .icon { width:43px; height:43px; }
 .aoq-reference-workspace .procurement-independence-note { flex:0 0 390px; max-width:390px; padding:13px 15px; line-height:1.5; border-color:#99d9b8; background:linear-gradient(120deg,#f1fbf6,#eaf7f0); border-radius:13px; color:#123b2c; }
@@ -120,12 +120,12 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace .procurement-workflow { margin:0 10px; }
 .aoq-reference-workspace .procurement-workflow > p { display:none; }
 .aoq-reference-workspace .procurement-workflow ol { gap:29px; }
-.aoq-reference-workspace .procurement-workflow a { min-height:72px; gap:12px; padding:10px 13px; border-color:#d0d5dd; border-radius:15px; font-size:13px; box-shadow:inset 0 1px 0 #fff; }
+.aoq-reference-workspace .procurement-workflow a { min-height:72px; gap:12px; padding:10px 13px; border-color:#d0d5dd; border-radius:15px; font-size:calc(13px + var(--desktop-font-increment, 0px)); box-shadow:inset 0 1px 0 #fff; }
 .aoq-reference-workspace .procurement-workflow a[aria-current="step"] { background:linear-gradient(115deg,#005c2b,#008438); border-color:#087b3b; box-shadow:0 2px 3px #055c2720; }
-.aoq-reference-workspace .procurement-stage-number { width:35px; height:35px; flex-basis:35px; font-size:15px; border-color:#89929f; box-shadow:inset 0 2px 3px #00000010; background:linear-gradient(#fff,#ebebeb); }
+.aoq-reference-workspace .procurement-stage-number { width:35px; height:35px; flex-basis:35px; font-size:calc(15px + var(--desktop-font-increment, 0px)); border-color:#89929f; box-shadow:inset 0 2px 3px #00000010; background:linear-gradient(#fff,#ebebeb); }
 .aoq-reference-workspace .procurement-workflow a[aria-current="step"] .procurement-stage-number { border-color:#d6eada; background:#fff; box-shadow:none; }
-.aoq-reference-workspace .procurement-stage-copy small { color:inherit; font-size:11px; line-height:1.35; }
-.aoq-reference-workspace .procurement-workflow li:not(:last-child)::after { right:-30px; top:18px; font-size:30px; }
+.aoq-reference-workspace .procurement-stage-copy small { color:inherit; font-size:calc(11px + var(--desktop-font-increment, 0px)); line-height:1.35; }
+.aoq-reference-workspace .procurement-workflow li:not(:last-child)::after { right:-30px; top:18px; font-size:calc(30px + var(--desktop-font-increment, 0px)); }
 .aoq-reference-workspace .procurement-workflow li:first-child::after { color:#178551; }
 .aoq-reference-workspace .procurement-action-grid { gap:19px; margin:30px 0 22px; }
 .aoq-reference-workspace .procurement-action-card { min-height:165px; padding:14px 16px 18px; gap:17px; border-radius:13px; background:linear-gradient(135deg,#fff,#f7f7f8); }
@@ -134,20 +134,20 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace .procurement-action-icon { width:55px; height:55px; border-radius:13px; }
 .aoq-reference-workspace .procurement-action-icon .icon { width:34px; height:34px; }
 .aoq-reference-workspace .procurement-action-card > div { flex:1; min-width:0; }
-.aoq-reference-workspace .procurement-action-card h3 { font-size:18px; line-height:1.3; letter-spacing:-.3px; margin:2px 0 4px; }
-.aoq-reference-workspace .procurement-action-card p { min-height:40px; font-size:13px; line-height:1.5; color:#34415e; margin:0 0 16px; }
-.aoq-reference-workspace .procurement-action-card .btn { width:250px; min-width:0; min-height:45px; gap:10px; border-radius:7px; font-size:14px; font-weight:650; padding:10px 12px; }
+.aoq-reference-workspace .procurement-action-card h3 { font-size:calc(18px + var(--desktop-font-increment, 0px)); line-height:1.3; letter-spacing:-.3px; margin:2px 0 4px; }
+.aoq-reference-workspace .procurement-action-card p { min-height:40px; font-size:calc(13px + var(--desktop-font-increment, 0px)); line-height:1.5; color:#34415e; margin:0 0 16px; }
+.aoq-reference-workspace .procurement-action-card .btn { width:250px; min-width:0; min-height:45px; gap:10px; border-radius:7px; font-size:calc(14px + var(--desktop-font-increment, 0px)); font-weight:650; padding:10px 12px; }
 .aoq-reference-workspace .procurement-action-card .btn .icon { width:22px; height:22px; flex:none; }
 .aoq-reference-workspace .procurement-action-card.upload .btn { background:linear-gradient(110deg,#005a28,#007637); border-color:#00672e; }
 .aoq-reference-workspace .procurement-action-card.review .btn { color:#003be6; border-color:#164bff; background:#ffffff40; }
 .aoq-reference-workspace .procurement-action-card.history .btn { color:#101828; background:linear-gradient(#fff,#f6f6f6); border-color:#475467; }
 .aoq-reference-workspace .aoq-records { position:relative; padding:14px 17px 17px; border:1px solid #e1e5e9; border-radius:14px; box-shadow:0 4px 14px #1018280a; background:linear-gradient(120deg,#fff,#fdfdfd); }
 .aoq-reference-workspace .aoq-records-heading { min-height:35px; margin:0; }
-.aoq-reference-workspace .aoq-records-heading h3 { font-size:21px; letter-spacing:-.5px; gap:16px; }
+.aoq-reference-workspace .aoq-records-heading h3 { font-size:calc(21px + var(--desktop-font-increment, 0px)); letter-spacing:-.5px; gap:16px; }
 .aoq-reference-workspace .procurement-mini-mark { width:35px; height:35px; border-radius:9px; }
 .aoq-reference-workspace .aoq-record-controls { position:absolute; top:29px; right:17px; width:516px; gap:14px; }
 .aoq-reference-workspace .aoq-search { display:flex; align-items:center; position:relative; min-width:0; margin:0; }
-.aoq-reference-workspace .aoq-search input { height:44px; min-height:44px; border:1px solid #d0d5dd; border-radius:11px; padding:10px 10px 10px 42px; font-size:12px; background:linear-gradient(#fff,#fafbfc); box-shadow:inset 0 1px 2px #10182805; }
+.aoq-reference-workspace .aoq-search input { height:44px; min-height:44px; border:1px solid #d0d5dd; border-radius:11px; padding:10px 10px 10px 42px; font-size:calc(12px + var(--desktop-font-increment, 0px)); background:linear-gradient(#fff,#fafbfc); box-shadow:inset 0 1px 2px #10182805; }
 .aoq-reference-workspace .aoq-search button { position:absolute; left:4px; top:4px; width:34px; height:36px; display:grid; place-items:center; border:0; border-radius:7px; background:transparent; color:#344054; cursor:pointer; padding:6px; }
 .aoq-reference-workspace .aoq-search button:hover { background:#eaf3ee; }
 .aoq-reference-workspace .aoq-search button:focus-visible { outline:2px solid #087a42; outline-offset:-2px; }
@@ -156,19 +156,19 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace summary::-webkit-details-marker { display:none; }
 .aoq-reference-workspace .aoq-filter-panel > div { z-index:6; }
 .aoq-reference-workspace .aoq-record-tabs { gap:8px; margin:16px 0 15px; }
-.aoq-reference-workspace .aoq-record-tabs .btn { min-height:42px; border-color:#d0d5dd; border-radius:9px; padding:9px 17px; gap:8px; font-size:13px; background:linear-gradient(#fff,#f6f6f6); color:#253344; box-shadow:0 1px 2px #10182808; }
+.aoq-reference-workspace .aoq-record-tabs .btn { min-height:42px; border-color:#d0d5dd; border-radius:9px; padding:9px 17px; gap:8px; font-size:calc(13px + var(--desktop-font-increment, 0px)); background:linear-gradient(#fff,#f6f6f6); color:#253344; box-shadow:0 1px 2px #10182808; }
 .aoq-reference-workspace .aoq-record-tabs .btn.primary { background:linear-gradient(115deg,#00632c,#00823b); color:#fff; border-color:#008439; }
 .aoq-reference-workspace .aoq-record-tabs .icon { width:20px; height:20px; }
 .aoq-reference-workspace .aoq-record-tabs .btn span { margin-left:-5px; }
 .aoq-reference-workspace .aoq-records > .table-scroll { border:1px solid #d4d8dd; border-radius:10px; }
-.aoq-reference-workspace .aoq-record-table { width:100%; min-width:1080px; margin:0; border:0; font-size:13px; }
-.aoq-reference-workspace .aoq-record-table th { height:38px; padding:9px 12px; border:0; background:linear-gradient(#f1f1f2,#e9e9eb); color:#101828; font-size:12px; font-weight:700; white-space:nowrap; }
+.aoq-reference-workspace .aoq-record-table { width:100%; min-width:1080px; margin:0; border:0; font-size:calc(13px + var(--desktop-font-increment, 0px)); }
+.aoq-reference-workspace .aoq-record-table th { height:38px; padding:9px 12px; border:0; background:linear-gradient(#f1f1f2,#e9e9eb); color:#101828; font-size:calc(12px + var(--desktop-font-increment, 0px)); font-weight:700; white-space:nowrap; }
 .aoq-reference-workspace .aoq-record-table td { height:63px; padding:10px 12px; border-right:0; border-bottom:1px solid #e9ebee; line-height:1.4; background:#fff; }
 .aoq-reference-workspace .aoq-record-table tbody tr:nth-child(even) > td { background:#fdfdfe; }
 .aoq-reference-workspace .aoq-record-table tbody tr:last-child > td { border-bottom:0; }
 .aoq-reference-workspace .aoq-record-table tbody tr:hover > td { background:#f5faf7; }
 .aoq-reference-workspace .aoq-record-table .document-ref { min-width:150px; }
-.aoq-reference-workspace .aoq-record-table td small.muted { margin-top:3px; color:#475467; font-size:12px; }
+.aoq-reference-workspace .aoq-record-table td small.muted { margin-top:3px; color:#475467; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
 .aoq-reference-workspace .aoq-record-table td.numeric { text-align:left; }
 .aoq-reference-workspace .aoq-file { gap:11px; min-width:220px; }
 .aoq-reference-workspace .aoq-file > div { min-width:0; }
@@ -176,16 +176,16 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace .aoq-file-icon { display:inline-flex; flex:none; color:#169734; }
 .aoq-reference-workspace .aoq-file-icon.pdf { color:#ed192c; }
 .aoq-reference-workspace .aoq-file-icon .icon { width:21px; height:25px; }
-.aoq-reference-workspace .aoq-record-table .badge { display:inline-flex; align-items:center; gap:7px; border-radius:8px; padding:5px 10px; font-size:12px; white-space:nowrap; }
+.aoq-reference-workspace .aoq-record-table .badge { display:inline-flex; align-items:center; gap:7px; border-radius:8px; padding:5px 10px; font-size:calc(12px + var(--desktop-font-increment, 0px)); white-space:nowrap; }
 .aoq-reference-workspace .aoq-record-table .badge .icon { width:17px; height:17px; flex:none; }
 .aoq-reference-workspace .aoq-record-table .badge.warn { color:#a45a00; background:#fff5d9; border:1px solid #ffebba; }
-.aoq-reference-workspace .aoq-record-date { min-width:115px; max-width:140px; font-size:12px; }
+.aoq-reference-workspace .aoq-record-date { min-width:115px; max-width:140px; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
 .aoq-reference-workspace .aoq-record-actions { gap:10px; }
-.aoq-reference-workspace .aoq-record-actions > .btn { min-height:39px; padding:8px 15px; gap:8px; border-radius:7px; background:linear-gradient(110deg,#00632d,#00853c); border-color:#007632; font-size:13px; }
+.aoq-reference-workspace .aoq-record-actions > .btn { min-height:39px; padding:8px 15px; gap:8px; border-radius:7px; background:linear-gradient(110deg,#00632d,#00853c); border-color:#007632; font-size:calc(13px + var(--desktop-font-increment, 0px)); }
 .aoq-reference-workspace .aoq-record-actions .icon { width:20px; height:20px; }
 .aoq-reference-workspace .aoq-row-menu > summary { display:grid; place-items:center; width:39px; height:39px; padding:8px; background:#fff; border-color:#d0d5dd; border-radius:8px; }
 .aoq-reference-workspace .aoq-row-menu[open] > div { margin-top:7px; }
-.aoq-reference-workspace .aoq-record-footer { min-height:50px; padding-top:15px; color:#475467; font-size:13px; }
+.aoq-reference-workspace .aoq-record-footer { min-height:50px; padding-top:15px; color:#475467; font-size:calc(13px + var(--desktop-font-increment, 0px)); }
 .aoq-reference-workspace .aoq-pagination { display:flex; align-items:center; gap:10px; }
 .aoq-reference-workspace .aoq-pagination .btn { width:38px; min-height:35px; padding:7px; border-color:#d8dde3; border-radius:8px; }
 .aoq-reference-workspace .aoq-pagination .btn.primary { color:#fff; border-color:#007535; background:linear-gradient(115deg,#00632c,#00823b); }
@@ -196,26 +196,26 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
   body.reference-shell:has(.aoq-reference-workspace) .sidebar { width:254px; background:linear-gradient(115deg,#00482f,#003b29); padding:18px 18px; }
   body.reference-shell:has(.aoq-reference-workspace) .app { margin-left:254px; }
   body.reference-shell:has(.aoq-reference-workspace) .topbar { min-height:64px; padding:8px 30px; }
-  body.reference-shell:has(.aoq-reference-workspace) .page-context { font-size:20px; }
+  body.reference-shell:has(.aoq-reference-workspace) .page-context { font-size:calc(20px + var(--desktop-font-increment, 0px)); }
   body.reference-shell:has(.aoq-reference-workspace) .content { padding:25px 30px 22px; background:linear-gradient(115deg,#fff,#fbfbfb); }
   body.reference-shell:has(.aoq-reference-workspace) .brand { margin:0 2px 20px; padding-bottom:18px; gap:12px; }
   body.reference-shell:has(.aoq-reference-workspace) .brand .seal { width:60px; height:60px; flex:none; }
-  body.reference-shell:has(.aoq-reference-workspace) .nav-title { font-size:10px; margin:24px 14px 9px; }
+  body.reference-shell:has(.aoq-reference-workspace) .nav-title { font-size:calc(10px + var(--desktop-font-increment, 0px)); margin:24px 14px 9px; }
   body.reference-shell:has(.aoq-reference-workspace) .nav a,
-  body.reference-shell:has(.aoq-reference-workspace) .nav-parent { min-height:42px; font-size:13px; padding:9px 14px; }
+  body.reference-shell:has(.aoq-reference-workspace) .nav-parent { min-height:42px; font-size:calc(13px + var(--desktop-font-increment, 0px)); padding:9px 14px; }
 }
 @media (max-width: 1400px) {
-  .aoq-reference-workspace .procurement-workspace-title h2 { font-size:25px; }
-  .aoq-reference-workspace .procurement-workspace-title p { font-size:13px; }
-  .aoq-reference-workspace .procurement-independence-note { flex-basis:315px; font-size:11px; }
+  .aoq-reference-workspace .procurement-workspace-title h2 { font-size:calc(25px + var(--desktop-font-increment, 0px)); }
+  .aoq-reference-workspace .procurement-workspace-title p { font-size:calc(13px + var(--desktop-font-increment, 0px)); }
+  .aoq-reference-workspace .procurement-independence-note { flex-basis:315px; font-size:calc(11px + var(--desktop-font-increment, 0px)); }
   .aoq-reference-workspace .procurement-action-card { gap:12px; }
   .aoq-reference-workspace .procurement-action-icon { width:42px; height:42px; }
-  .aoq-reference-workspace .procurement-action-card h3 { font-size:16px; }
+  .aoq-reference-workspace .procurement-action-card h3 { font-size:calc(16px + var(--desktop-font-increment, 0px)); }
   .aoq-reference-workspace .procurement-action-card p { min-height:59px; }
-  .aoq-reference-workspace .procurement-action-card .btn { font-size:12px; }
+  .aoq-reference-workspace .procurement-action-card .btn { font-size:calc(12px + var(--desktop-font-increment, 0px)); }
   .aoq-reference-workspace .procurement-workflow ol { gap:20px; }
   .aoq-reference-workspace .procurement-workflow a { gap:7px; padding:10px 8px; }
-  .aoq-reference-workspace .procurement-workflow li:not(:last-child)::after { right:-21px; font-size:23px; top:22px; }
+  .aoq-reference-workspace .procurement-workflow li:not(:last-child)::after { right:-21px; font-size:calc(23px + var(--desktop-font-increment, 0px)); top:22px; }
   .aoq-reference-workspace .aoq-record-controls { position:static; width:auto; flex-basis:490px; }
   .aoq-reference-workspace .aoq-records-heading { flex-wrap:nowrap; }
 }
@@ -232,10 +232,10 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
   .aoq-reference-workspace .aoq-record-controls { flex-basis:100%; }
 }
 @media (max-width: 760px) {
-  .aoq-reference-workspace .procurement-workspace-title h2 { font-size:23px; }
+  .aoq-reference-workspace .procurement-workspace-title h2 { font-size:calc(23px + var(--desktop-font-increment, 0px)); }
   .aoq-reference-workspace .procurement-workspace-title { gap:12px; }
   .aoq-reference-workspace .procurement-workspace-mark .icon { width:32px; height:32px; }
-  .aoq-reference-workspace .procurement-independence-note { font-size:12px; width:100%; }
+  .aoq-reference-workspace .procurement-independence-note { font-size:calc(12px + var(--desktop-font-increment, 0px)); width:100%; }
   .aoq-reference-workspace .procurement-workflow a { gap:8px; min-height:80px; }
   .aoq-reference-workspace .procurement-stage-number { width:29px; height:29px; flex-basis:29px; }
   .aoq-reference-workspace .procurement-action-card .btn { width:100%; }
@@ -246,7 +246,7 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
   .aoq-reference-workspace .aoq-filter-panel > summary .icon { width:21px; height:21px; }
   .aoq-reference-workspace .aoq-filter-panel > div { left:auto; right:0; }
   .aoq-reference-workspace .aoq-record-tabs { gap:6px; }
-  .aoq-reference-workspace .aoq-record-tabs .btn { padding:8px 10px; font-size:12px; }
+  .aoq-reference-workspace .aoq-record-tabs .btn { padding:8px 10px; font-size:calc(12px + var(--desktop-font-increment, 0px)); }
   .aoq-reference-workspace .aoq-record-tabs .icon { width:17px; height:17px; }
 }
 
@@ -262,7 +262,7 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .pr-po-record-heading p {margin:0}
 .pr-po-result-summary,.pr-po-action-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pr-po-result-panel {min-width:0;padding:16px;border:1px solid var(--line);border-radius:8px;background:#f8fafb}
-.pr-po-result-panel h3,.pr-po-simple .pr-po-result-panel h3,.pr-po-simple .pr-po-action-panel h3 {margin:0 0 8px;font-size:16px}
+.pr-po-result-panel h3,.pr-po-simple .pr-po-result-panel h3,.pr-po-simple .pr-po-action-panel h3 {margin:0 0 8px;font-size:calc(16px + var(--desktop-font-increment, 0px))}
 .pr-po-result-panel p {margin:8px 0 0}
 .pr-po-outcome {display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;max-width:100%;padding:4px 9px;border-radius:6px;font-size:.9em;font-weight:650;line-height:1.4;background:#e9eef2;color:#334155}
 .pr-po-outcome--acceptable {background:#dff2e7;color:#155638}
@@ -305,7 +305,7 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 
 /* Compact administrative workspaces; existing actions and permissions remain. */
 .aoq-reference-workspace .procurement-workspace-hero {margin:0 0 16px;padding:0;background:none}
-.aoq-reference-workspace .procurement-workspace-title h2 {font-size:23px}
+.aoq-reference-workspace .procurement-workspace-title h2 {font-size:calc(23px + var(--desktop-font-increment, 0px))}
 .aoq-reference-workspace .procurement-workspace-mark,
 .aoq-reference-workspace .procurement-independence-note {display:none}
 .aoq-reference-workspace .card,.aoq-reference-workspace .aoq-records,
@@ -315,15 +315,15 @@ body:has(.aoq-reference-workspace) #mainContent > .dataset-pagination { display:
 .aoq-reference-workspace .aoq-records-heading {display:flex;flex-wrap:wrap;gap:12px}
 .aoq-reference-workspace .aoq-record-controls {position:static;width:auto;display:flex;flex-wrap:wrap;gap:8px;flex:1 1 360px}
 .aoq-reference-workspace .aoq-search {min-width:180px;flex:1}
-.aoq-reference-workspace .aoq-filter-panel>summary {font-size:13px;min-width:90px}
+.aoq-reference-workspace .aoq-filter-panel>summary {font-size:calc(13px + var(--desktop-font-increment, 0px));min-width:90px}
 .aoq-reference-workspace .aoq-filter-panel .icon {width:16px!important;height:16px!important}
 .aoq-reference-workspace .offer-table select {min-width:10rem!important;width:100%;height:auto;padding:8px 30px 8px 8px}
 .aoq-reference-workspace .offer-table input,.aoq-reference-workspace .offer-table textarea {min-width:110px}
 .technical-evidence pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto}
-@media(max-width:760px){.aoq-workspace-toolbar .btn{flex:1 1 auto}.aoq-reference-workspace .aoq-record-controls{flex-basis:100%}.aoq-reference-workspace .aoq-filter-panel>summary{font-size:13px}}
+@media(max-width:760px){.aoq-workspace-toolbar .btn{flex:1 1 auto}.aoq-reference-workspace .aoq-record-controls{flex-basis:100%}.aoq-reference-workspace .aoq-filter-panel>summary{font-size:calc(13px + var(--desktop-font-increment, 0px))}}
 
 .procurement-page .procurement-workspace-hero {background:#fff;border:1px solid #d9e1dc;box-shadow:none;border-radius:5px;padding:14px;margin-bottom:16px}
-.procurement-page .procurement-workspace-title h2 {font-size:22px}
+.procurement-page .procurement-workspace-title h2 {font-size:calc(22px + var(--desktop-font-increment, 0px))}
 .procurement-page .procurement-workspace-mark {width:32px;height:32px;background:none;box-shadow:none}
 .procurement-page .procurement-workspace-mark .icon {width:22px;height:22px}
 body.reference-shell:has(.aoq-reference-workspace) .content {background:#f6f8f6}
@@ -331,17 +331,17 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 
 /* AOQ records: labels and controls stay in flow, including expanded filters. */
 .aoq-reference-workspace .aoq-records .aoq-records-heading {margin:0 0 12px;min-height:0}
-.aoq-reference-workspace .aoq-records .aoq-records-heading h3 {font-size:18px;gap:8px;letter-spacing:normal}
+.aoq-reference-workspace .aoq-records .aoq-records-heading h3 {font-size:calc(18px + var(--desktop-font-increment, 0px));gap:8px;letter-spacing:normal}
 .aoq-reference-workspace .aoq-records .aoq-record-controls {position:static;display:flex;align-items:flex-start;flex-wrap:wrap;width:100%;gap:12px;margin:0 0 14px}
 .aoq-reference-workspace .aoq-records .aoq-search {display:block;flex:1 1 240px;min-width:0}
-.aoq-reference-workspace .aoq-records .aoq-search label {display:block;position:static;margin:0 0 5px;font-size:12px;line-height:17px}
+.aoq-reference-workspace .aoq-records .aoq-search label {display:block;position:static;margin:0 0 5px;font-size:calc(12px + var(--desktop-font-increment, 0px));line-height:17px}
 .aoq-reference-workspace .aoq-records .aoq-search-field {position:relative;min-width:0}
 .aoq-reference-workspace .aoq-records .aoq-search-field>span {position:absolute;left:12px;top:12px;display:flex;pointer-events:none;color:#51675c}
 .aoq-reference-workspace .aoq-records .aoq-search-field .icon {width:18px;height:18px}
-.aoq-reference-workspace .aoq-records .aoq-search input {box-sizing:border-box;width:100%;min-width:0;height:42px;min-height:42px;padding:9px 10px 9px 38px;border-radius:6px;background:#fff;box-shadow:none;font-size:13px}
+.aoq-reference-workspace .aoq-records .aoq-search input {box-sizing:border-box;width:100%;min-width:0;height:42px;min-height:42px;padding:9px 10px 9px 38px;border-radius:6px;background:#fff;box-shadow:none;font-size:calc(13px + var(--desktop-font-increment, 0px))}
 .aoq-reference-workspace .aoq-records .aoq-search-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .aoq-reference-workspace .aoq-records .aoq-filter-panel {position:static;flex:0 1 auto;margin-top:22px;max-width:100%}
-.aoq-reference-workspace .aoq-records .aoq-filter-panel>summary {height:42px;min-width:90px;display:flex;gap:6px;font-size:13px;padding:9px 12px;background:#fff;border-radius:6px}
+.aoq-reference-workspace .aoq-records .aoq-filter-panel>summary {height:42px;min-width:90px;display:flex;gap:6px;font-size:calc(13px + var(--desktop-font-increment, 0px));padding:9px 12px;background:#fff;border-radius:6px}
 .aoq-reference-workspace .aoq-records .aoq-filter-panel>div {position:static;display:grid;gap:12px;box-sizing:border-box;width:280px;max-width:100%;margin-top:10px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:none}
 .aoq-reference-workspace .aoq-records .aoq-filter-panel:not([open])>div {display:none}
 .aoq-reference-workspace .aoq-records .aoq-filter-panel select {width:100%;min-width:0}
@@ -362,11 +362,11 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
   width: 46px; height: 46px; display: grid; place-items: center; flex: none;
   border-radius: 9px; background: #ddf1e2; color: #12613a;
 }
-.procurement-page .pr-workspace .procurement-workspace-title h2 { font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+.procurement-page .pr-workspace .procurement-workspace-title h2 { font-size: calc(clamp(1.25rem, 2.5vw, 1.65rem) + var(--desktop-font-increment, 0px)); }
 .pr-workspace .procurement-workspace-title p { margin: 2px 0 0; }
 .pr-workspace > .card { margin: 0; padding: 12px 16px; border-radius: 9px; }
 .pr-workspace :is(h3, p, fieldset) { margin: 0; }
-.pr-workspace h3 { font-size: 1.05rem; }
+.pr-workspace h3 { font-size: calc(1.05rem + var(--desktop-font-increment, 0px)); }
 .pr-workspace :is(.record-filter-bar form, .pr-create-grid) { display: grid; gap: 10px 16px; }
 .pr-workspace .record-filter-bar form { grid-template-columns: minmax(14rem, 2.4fr) repeat(3,minmax(7rem,1fr)) auto; align-items: end; margin: 0; }
 .pr-workspace .record-filter-bar label { min-width: 0; }
@@ -391,7 +391,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .pr-register .table tbody th { position: static; background: transparent; text-align: left; font-weight: 650; }
 .pr-register .table tbody tr:nth-child(even) { background: #f5f8f6; }
 .pr-register .table :is(th,td) { padding: 6px 9px; vertical-align: middle; }
-.reference-shell #mainContent .pr-register .table td { font-size: .875rem; line-height: 1.35; }
+.reference-shell #mainContent .pr-register .table td { font-size: calc(.875rem + var(--desktop-font-increment, 0px)); line-height: 1.35; }
 .pr-register .table :is(th,td):nth-child(4) { min-width: 9.5rem; }
 .pr-register .table :is(th,td):nth-child(5) { white-space: nowrap; }
 .pr-register .badge.ok { background: #ddefdf; color: #154c2e; }
@@ -421,7 +421,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
   background: radial-gradient(ellipse at top right, #e4f3e7, transparent 45%), #fff;
 }
 .document-review-workspace .review-toolbar { margin: 0 0 13px; gap: 12px; flex-wrap: wrap; }
-.document-review-workspace .review-toolbar h2 { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.8rem); }
+.document-review-workspace .review-toolbar h2 { margin: 0; font-size: calc(clamp(1.35rem, 2.6vw, 1.8rem) + var(--desktop-font-increment, 0px)); }
 .document-review-workspace .review-title-line { margin: 5px 0 0; gap: 8px; }
 .document-review-workspace .review-title-line .id-chip.large { background: transparent; padding-left: 0; font-weight: 700; }
 .document-review-identity { display: flex; align-items: flex-start; gap: 12px; }
@@ -447,7 +447,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .document-review-items { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; }
 .document-review-items > .item-review-section { margin: 0; padding: 0; border: 0; box-shadow: none; }
 .document-review-items .section-heading-row { justify-content: flex-start; gap: 10px; margin-bottom: 10px; }
-.document-review-items .section-heading-row h3 { margin: 0; font-size: 1.15rem; }
+.document-review-items .section-heading-row h3 { margin: 0; font-size: calc(1.15rem + var(--desktop-font-increment, 0px)); }
 .document-review-items .section-heading-row p { margin: 2px 0 0; }
 .document-review-items .section-heading-row > .badge { margin-left: auto; }
 .document-review-items .review-table-wrap { border: 1px solid #dce6df; border-radius: 7px; overflow-x: auto; }
@@ -499,7 +499,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .ppmp-panel-heading { display: flex; gap: 12px; min-width: 0; }
 .ppmp-panel-heading :is(h2,h3,p), .ppmp-workspace-heading :is(h3,p) { margin: 0; }
 .ppmp-panel-heading p, .ppmp-workspace-heading p { color: var(--muted); margin-top: 3px; }
-.ppmp-page-heading h2 { font-size: clamp(1.5rem,3vw,2rem); }
+.ppmp-page-heading h2 { font-size: calc(clamp(1.5rem,3vw,2rem) + var(--desktop-font-increment, 0px)); }
 .ppmp-page-heading .actions { flex-wrap: wrap; gap: 8px; }
 .ppmp-mark {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px;
@@ -509,7 +509,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .ppmp-page-heading .ppmp-mark { width: 49px; height: 49px; }
 .ppmp-page-heading .ppmp-mark .icon { width: 28px; height: 28px; }
 .ppmp-overview .procurement-workspace-hero { margin: 0; padding: 0; border: 0; background: transparent; }
-.ppmp-overview .procurement-workspace-title h2 { font-size: clamp(1.5rem,3vw,2rem); }
+.ppmp-overview .procurement-workspace-title h2 { font-size: calc(clamp(1.5rem,3vw,2rem) + var(--desktop-font-increment, 0px)); }
 .ppmp-overview .procurement-workspace-mark { width: 49px; height: 49px; border-radius: 8px; background: #e1f2e5; color: #15552d; }
 .ppmp-overview .procurement-workspace-title p:empty { display: none; }
 .ppmp-workspace .btn { white-space: normal; text-align: center; }
@@ -529,9 +529,9 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .ppmp-workspace .ppmp-row-button:hover { background: #e3f3e6; }
 .ppmp-category-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .ppmp-category-card { display: grid; gap: 12px; align-content: space-between; margin: 0; }
-.ppmp-category-card h3 { font-size: 1rem; overflow-wrap: anywhere; }
-.ppmp-category-card p { font-size: .83rem; }
-.ppmp-category-card > .btn { justify-self: center; font-size: .85rem; }
+.ppmp-category-card h3 { font-size: calc(1rem + var(--desktop-font-increment, 0px)); overflow-wrap: anywhere; }
+.ppmp-category-card p { font-size: calc(.83rem + var(--desktop-font-increment, 0px)); }
+.ppmp-category-card > .btn { justify-self: center; font-size: calc(.85rem + var(--desktop-font-increment, 0px)); }
 .ppmp-register > .ppmp-panel-heading { margin-bottom: 9px; }
 .ppmp-register .table-scroll { max-height: clamp(200px,31vh,420px); }
 .ppmp-workspace .table-scroll { border-color: #dae4df; }
@@ -587,7 +587,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 .app-workspace > :is(.card,.dataset-pagination,.procurement-workspace-hero) { margin: 0; }
 .app-workspace > .card { padding: 14px; border: 1px solid #d9e2e8; border-radius: 9px; }
 .app-workspace .procurement-workspace-hero { padding: 0; border: 0; background: transparent; }
-.app-workspace .procurement-workspace-title h2 { font-size: clamp(1.4rem,2.6vw,2rem); }
+.app-workspace .procurement-workspace-title h2 { font-size: calc(clamp(1.4rem,2.6vw,2rem) + var(--desktop-font-increment, 0px)); }
 .app-workspace :is(.procurement-workspace-mark,.app-section-mark) {
   display: grid; place-items: center; flex: none; border-radius: 8px; background: #e1f2e5; color: #15552d;
 }
@@ -698,12 +698,12 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
   justify-self: start; color: #16572f; border-color: #a8ccb0; background: #f4faf5;
 }
 .po-workspace .po-row-action:hover { background: #e3f3e6; }
-.po-workspace .po-workspace-card > h2 { margin: 0 0 7px; font-size: clamp(1.35rem,2.4vw,1.7rem); }
+.po-workspace .po-workspace-card > h2 { margin: 0 0 7px; font-size: calc(clamp(1.35rem,2.4vw,1.7rem) + var(--desktop-font-increment, 0px)); }
 .po-quotation-picker label { display: grid; gap: 3px; width: min(100%,24rem); }
 .po-quotation-picker select { min-width: 0; width: 100%; }
 .po-empty-source,.po-record-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .po-empty-source > .icon,.po-record-notice > .icon { flex: none; width: 18px; height: 18px; color: #196044; }
-.po-workspace .po-record-no { margin: 12px 0 0; font-size: 1.2rem; }
+.po-workspace .po-record-no { margin: 12px 0 0; font-size: calc(1.2rem + var(--desktop-font-increment, 0px)); }
 .po-record-summary > span + span::before { content: "·"; padding-right: 6px; color: var(--muted); }
 .po-record-summary > .badge::before { display: none; }
 .po-register-title { margin: 14px 0 8px; }
@@ -746,7 +746,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
   display: flex; align-items: center; gap: 12px; padding: 14px 20px;
   border-bottom: 1px solid #dce6df; background: #f3f8f5;
 }
-.pr-po-simple .verification-dialog-header h2 { margin: 0; font-size: clamp(1.1rem,2.3vw,1.4rem); }
+.pr-po-simple .verification-dialog-header h2 { margin: 0; font-size: calc(clamp(1.1rem,2.3vw,1.4rem) + var(--desktop-font-increment, 0px)); }
 .verification-dialog-header > .btn { margin-left: auto; white-space: nowrap; }
 .verification-dialog-icon {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 8px;
@@ -758,7 +758,7 @@ body.reference-shell:has(.aoq-reference-workspace) .sidebar {background:#00482f}
 +.verification-dialog .verification-disclosure { border: 1px solid #d6e5dc; border-radius: 7px; }
 .verification-disclosure > summary {
   padding: 7px 10px; border-radius: 6px; background: #e7f3eb; color: #161b18;
-  font-size: .95rem; font-weight: 700;
+  font-size: calc(.95rem + var(--desktop-font-increment, 0px)); font-weight: 700;
 }
 .verification-disclosure > summary::marker { color: #161b18; }
 .verification-disclosure-content { padding: 0 10px; }
@@ -788,7 +788,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 
 /* PR–PO verification workspace */
 .verification-workspace { grid-template-columns: minmax(0,1fr); gap: 14px; }
-.verification-workspace > .verification-page-title { margin: 0; font-size: clamp(1.4rem,2.7vw,1.9rem); }
+.verification-workspace > .verification-page-title { margin: 0; font-size: calc(clamp(1.4rem,2.7vw,1.9rem) + var(--desktop-font-increment, 0px)); }
 .verification-workspace > .card { margin: 0; padding: 14px; border-color: #dce6e1; }
 .verification-workspace .record-filter-bar form {
   display: grid; grid-template-columns: minmax(10rem,1.65fr) repeat(3,minmax(6.5rem,1fr)) auto;
@@ -826,7 +826,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
   gap: 16px;
 }
 .procurement-directory > .card { min-width: 0; }
-.procurement-directory h2 { margin: 0 0 16px; font-size: 1.25rem; }
+.procurement-directory h2 { margin: 0 0 16px; font-size: calc(1.25rem + var(--desktop-font-increment, 0px)); }
 .directory-search { max-width: 640px; }
 .procurement-directory .table-scroll { margin-top: 16px; }
 .procurement-directory .directory-table { min-width: 0; table-layout: fixed; }
@@ -849,7 +849,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 }
 @media(max-width:560px) {
   #mainContent form.directory-search > label { flex-basis: 100%; }
-  .procurement-directory .directory-table :is(th, td) { padding-inline: 6px; font-size: .875rem; }
+  .procurement-directory .directory-table :is(th, td) { padding-inline: 6px; font-size: calc(.875rem + var(--desktop-font-increment, 0px)); }
   .directory-table th:last-child { width: 32%; }
   .item-catalog-table th:nth-child(2) { width: 19%; }
 }
@@ -874,7 +874,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 .supplier-banner h2 {
   margin: 0;
   color: inherit;
-  font-size: clamp(1.55rem, 2vw, 2rem);
+  font-size: calc(clamp(1.55rem, 2vw, 2rem) + var(--desktop-font-increment, 0px));
   font-weight: 750;
   letter-spacing: -.025em;
   line-height: 1.2;
@@ -900,10 +900,10 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 .supplier-section-heading h3,.supplier-add-heading h3 {
   margin: 0;
   color: var(--supplier-ink);
-  font-size: 1.15rem;
+  font-size: calc(1.15rem + var(--desktop-font-increment, 0px));
   line-height: 1.3;
 }
-.supplier-section-heading > span { color: var(--supplier-muted); font-size: .875rem; }
+.supplier-section-heading > span { color: var(--supplier-muted); font-size: calc(.875rem + var(--desktop-font-increment, 0px)); }
 .supplier-add-heading .icon { flex: none; color: #196046; }
 #mainContent .supplier-register .directory-search { margin: 16px 0 0; }
 .supplier-register .table-scroll { border: 0; border-radius: 0 0 13px 13px; }
@@ -922,7 +922,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
   position: static;
   background: transparent;
   color: var(--supplier-ink);
-  font-size: 1rem;
+  font-size: calc(1rem + var(--desktop-font-increment, 0px));
 }
 .supplier-table tbody tr:last-child > th { border-bottom: 0; }
 .supplier-table tbody tr:hover > :is(th[scope="row"],td) { background: #f4f9f5; }
@@ -933,7 +933,7 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
 #mainContent .supplier-workspace .supplier-edit-button > .icon { width: 15px; height: 15px; }
 .supplier-fields { display: grid; gap: 14px; margin-top: 18px; }
 .supplier-fields label { display: grid; gap: 5px; min-width: 0; }
-#mainContent .supplier-fields input:not([type="hidden"]) { width: 100%; min-height: 42px; font-size: 1rem; }
+#mainContent .supplier-fields input:not([type="hidden"]) { width: 100%; min-height: 42px; font-size: calc(1rem + var(--desktop-font-increment, 0px)); }
 .supplier-edit-panel {
   inset: 0;
   width: min(460px, calc(100vw - 32px));

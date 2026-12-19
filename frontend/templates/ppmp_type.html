@@ -23,19 +23,19 @@
 <p id="ppmpCreationFeedback" class="notice" data-category="error" role="alert" tabindex="-1" {% if not creation_validation %}hidden{% endif %}>{{creation_validation.message if creation_validation else ''}}</p>
 {% set active_source = namespace(count=0) %}{% for item in ocr_rows if ocr_state and item.source_id|string==ocr_state.source_id|string %}{% set active_source.count=active_source.count+1 %}{% endfor %}
 {% if active_source.count %}
-<div class="ocr-result-banner ppmp-draft-banner"><div class="ppmp-panel-heading"><span class="ppmp-mark">{{icon()}}</span><div><strong>{{active_source.count}} active extracted draft{{'' if active_source.count==1 else 's'}} from this upload on this page</strong><span>{{ocr_state.filename or 'Uploaded document'}}</span></div></div><div class="actions"><button class="btn small" name="action" value="clear_ocr" type="submit" formnovalidate>{{icon('refresh')}} Clear extraction</button></div></div>
+<div class="ocr-result-banner ppmp-draft-banner"><div class="ppmp-panel-heading"><span class="ppmp-mark">{{icon()}}</span><div><strong>{{active_source.count}} draft{{'' if active_source.count==1 else 's'}} shown from this upload</strong><span>{{ocr_state.filename or 'Uploaded document'}}</span></div></div><div class="actions"><button class="btn small" name="action" value="clear_ocr" type="submit" formnovalidate>{{icon('refresh')}} Clear extraction</button></div></div>
 {% else %}
-<p class="notice" role="status" id="ocrEmptyState">No active extracted drafts from the selected upload on this page. Saved originals and review history remain in Document History.{% if ocr_rows %} Other active uploads are listed below.{% endif %}</p>
+<p class="notice" role="status" id="ocrEmptyState">No drafts from the selected upload on this page. Find originals and review history in Document History.{% if ocr_rows %} Other uploads are listed below.{% endif %}</p>
 {% endif %}
 
 {% if ocr_state %}
 {% set structure=ocr_state.get('structured', {}) %}
-{% if structure.get('review_candidates') %}<p class="notice">Some text could not be read as items. Check the original document for missing items.</p>{% endif %}
+{% if structure.get('review_candidates') %}<p class="notice">Check the original for items the system could not read.</p>{% endif %}
 {% endif %}
-<label class="full" id="ppmpCreationConfirmation"><input type="checkbox" name="confirm_reviewed" value="yes" aria-describedby="ppmpCreationFeedback" {% if creation_validation and creation_validation.field=='confirmation' %}aria-invalid="true"{% endif %}> I confirm the selected saved values for official PPMP creation. Procurement approval remains separate.</label>
+<label class="full" id="ppmpCreationConfirmation"><input type="checkbox" name="confirm_reviewed" value="yes" aria-describedby="ppmpCreationFeedback" {% if creation_validation and creation_validation.field=='confirmation' %}aria-invalid="true"{% endif %}> I confirm these values for PPMP creation. Approval is separate.</label>
 <div class="actions ppmp-review-controls"><button class="btn primary" type="button" id="edit_selected_btn">Review selected source items</button><button class="btn ppmp-row-button" type="button" id="reviewSelectedOCR" disabled>Review selected extracted items</button><button class="btn small" type="submit" name="action" value="refresh" formnovalidate>{{icon('refresh')}} Refresh</button></div>
-<div class="actions ppmp-draft-scope" data-record-navigation><span class="muted">{{ocr_rows|length}} active extracted drafts on this page / {{draft_page.total}} matching drafts · {{data|length}} matching workbook items · Showing {{ 'all active uploads' if request.args.get('ocr_source','all')=='all' else 'one source upload' }}</span><a class="btn small" href="{{draft_url(ocr_source='latest',ocr_page=1) if draft_url is defined else url_for('ppmp_type',ptype=ptype,ocr_source='latest')}}">Latest upload</a><a class="btn small" href="{{draft_url(ocr_source='all',ocr_page=1) if draft_url is defined else url_for('ppmp_type',ptype=ptype,ocr_source='all')}}">All active drafts</a></div>
-<p id="ocrSelectionCount" class="selection-summary" aria-live="polite">Selection applies to this page, including selected rows hidden by search. Changing pages clears selection.</p>
+<div class="actions ppmp-draft-scope" data-record-navigation><span class="muted">{{ocr_rows|length}} of {{draft_page.total|default(ocr_rows|length)}} drafts · {{data|length}} workbook matches · {{ 'All active uploads' if request.args.get('ocr_source','all')=='all' else 'Selected upload' }}</span><a class="btn small" href="{{draft_url(ocr_source='latest',ocr_page=1) if draft_url is defined else url_for('ppmp_type',ptype=ptype,ocr_source='latest')}}">Latest upload</a><a class="btn small" href="{{draft_url(ocr_source='all',ocr_page=1) if draft_url is defined else url_for('ppmp_type',ptype=ptype,ocr_source='all')}}">All active drafts</a></div>
+<p id="ocrSelectionCount" class="selection-summary" aria-live="polite">Search keeps selected rows. Changing pages clears the selection.</p>
 <div class="table-scroll ppmp-table-wrap"><table class="table ppmp-list" id="ppmpTable"><thead><tr><th>Select</th><th>Item Code</th><th>Original Item ID</th><th>Original Filename</th><th>Description</th><th>Quantity</th><th>Unit</th><th>Estimated Unit Cost</th><th>Estimated Budget (₱)</th><th>Status / Remarks</th><th>Action</th></tr></thead><tbody>
 {% for r in ocr_rows %}
 {% set f=r.fields %}
@@ -99,7 +99,7 @@
     <p class="notice" id="sourceReviewStatus" role="status">Review not recorded. Confirm the saved values; procurement approval remains separate.</p>
     <label><input type="checkbox" id="sourceReviewConfirm" name="source_review_confirm" value="yes" required> I reviewed the selected source items and confirm these saved values.</label>
     {{editor_fields('f_')}}
-    <fieldset class="editor-section"><legend>Structured item review</legend><p class="muted">Recorded source values. Requested quantities and costs are set before transfer in Inventory Item Source.</p><div class="editor-grid">{% for label,field,span in [('Item Name','Name',6),('Quantity','Quantity',2),('Unit','Unit',2),('Estimated Unit Cost','Cost',2)] %}<label class="span-{{span}}">{{label}}<input id="sourceItem{{field}}" readonly aria-readonly="true"></label>{% endfor %}</div></fieldset></div>
+    <fieldset class="editor-section"><legend>Structured item review</legend><p class="muted">Set requested quantities and costs in Inventory Item Source before transfer.</p><div class="editor-grid">{% for label,field,span in [('Item Name','Name',6),('Quantity','Quantity',2),('Unit','Unit',2),('Estimated Unit Cost','Cost',2)] %}<label class="span-{{span}}">{{label}}<input id="sourceItem{{field}}" readonly aria-readonly="true"></label>{% endfor %}</div></fieldset></div>
     <div class="modal-footer"><span class="muted" id="editorCount"></span><div class="actions"><button type="button" class="btn" data-editor-close>Cancel</button><button type="submit" class="btn primary">Save and confirm review</button></div></div>
   </form>
 </dialog>
@@ -116,4 +116,4 @@
 .ocr-review-modal.item-review-dialog .editor-grid .span-12{grid-column:1/-1}
 @media(max-width:600px){.ocr-review-modal.item-review-dialog .editor-grid{grid-template-columns:minmax(0,1fr)}}
 </style>{% endblock %}
-{% block scripts %}<script defer src="{{url_for('static',filename='js/ppmp-editor.js')}}"></script><script defer src="{{url_for('static',filename='js/ppmp-ocr-review.js',v='original-reference-1')}}"></script>{% endblock %}
+{% block scripts %}<script defer src="{{url_for('static',filename='js/ppmp-editor.js')}}"></script><script defer src="{{url_for('static',filename='js/ppmp-ocr-review.js',v='original-reference-2')}}"></script>{% endblock %}

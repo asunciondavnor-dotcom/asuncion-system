@@ -5,12 +5,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <style>
     @media print{.no-print{display:none}.print-page{border:0;max-width:none}.content{padding:0}}
-    .ppmp-title{font-size:18px;letter-spacing:.02em;margin:4px 0}
-    .ppmp-small{font-size:12px;margin:2px 0}
-    .print-table th,.print-table td{font-size:10px;padding:4px;vertical-align:middle;text-align:center}
+    .ppmp-title{font-size:calc(18px + var(--desktop-font-increment, 0px));letter-spacing:.02em;margin:4px 0}
+    .ppmp-small{font-size:calc(12px + var(--desktop-font-increment, 0px));margin:2px 0}
+    .print-table th,.print-table td{font-size:calc(10px + var(--desktop-font-increment, 0px));padding:4px;vertical-align:middle;text-align:center}
     .print-table td:nth-child(1),.print-table td:nth-child(3){text-align:left}
   </style>
-<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-4')}}"></head>
+<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-5')}}"></head>
 <body class="landscape-document desktop-print"><div class="print-controls no-print"><a class="btn" href="{{url_for('ppmp_home')}}">Back to records</a><div class="actions"><p>Print preview · A4 landscape</p><button class="btn blue" onclick="window.print()">Print document</button></div></div>
 <div class="content">
 

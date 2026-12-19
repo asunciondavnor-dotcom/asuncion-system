@@ -57,7 +57,7 @@
     <div>{% if receiving_items %}Enter actual received quantities below before confirming acceptance.{% elif updated_review %}Stored source values are shown for inspection. Approval is recorded only through the separate confirmation below.{% else %}This page is read-only.{% endif %} Check the document identifier, linked records, all line items, quantities, units, specifications, prices, totals, and supporting details.</div>
   </div>
 </div>
-{% if active=='aoq' %}<p class="notice">AOQ approval checks the reviewed winning quotation. A PR link is not required. Select the approved PR separately after creating the PO.</p>{% endif %}
+{% if active=='aoq' %}<p class="notice">Approve the reviewed winning quotation. Select the approved PR after creating the PO.</p>{% endif %}
 {% if active=='po' and status!='Approved' %}<p class="notice">This PO remains {{status}}. Saved comparison evidence and an authorized PR–PO relationship review are required before separate final approval. <a href="{{url_for('nlp')}}">Open PR–PO Review</a>.</p>{% endif %}
 {% if retired_nlp %}<p class="warning-box">Historical comparison record. Its evidence is retained; its old approval action is retired. <a href="{{url_for('nlp')}}">Open PR–PO Review</a>.</p>{% endif %}
 
@@ -111,7 +111,7 @@
     {% if document_review_layout %}<span class="document-review-mark">{{icon('document' if app_review_layout else 'box')}}</span>{% endif %}
     <div>
       <h3>{{'Historical PR reference' if historical_pr else section.title}}</h3>
-      {% if historical_pr %}<p class="muted">Retained association from an existing record. It is not a prerequisite for independent AOQ approval.</p>{% elif section.note %}<p class="muted">{{ section.note }}</p>{% endif %}
+      {% if historical_pr %}<p class="muted">This link is from an existing record. AOQ approval works independently.</p>{% elif section.note %}<p class="muted">{{ section.note }}</p>{% endif %}
     </div>
     <span class="badge info">{{section.count}} {{('item' if section.count==1 else 'items') if document_review_layout else 'item(s)'}}</span>
   </div>
@@ -224,7 +224,7 @@
     <span class="badge ok">Approved</span>
     <div>
       <b>{{ document_no }} is already approved.</b>
-      <p class="muted">You may still review all stored items and linked records on this page, but the approval action is locked.</p>
+      <p class="muted">Stored items and linked records are available for review. Approval is locked.</p>
     </div>
   </div>
   {% else %}

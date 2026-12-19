@@ -79,7 +79,7 @@
   function updateSelection() {
     const count = selectedIds().length;
     reviewSelected.disabled = !count;
-    document.getElementById('ocrSelectionCount').textContent = `${count} uploaded item${count === 1 ? '' : 's'} selected on this page, including selected rows hidden by search. Changing pages clears selection.`;
+    document.getElementById('ocrSelectionCount').textContent = `${count} selected · Search keeps the selection. Changing pages clears it.`;
   }
   function renderNavigation() {
     itemSelect.replaceChildren();

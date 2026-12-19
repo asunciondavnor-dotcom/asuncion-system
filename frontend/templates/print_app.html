@@ -6,12 +6,12 @@
   <style>
     @media print{.no-print{display:none}.print-page{border:0;max-width:none}.content{padding:0}}
     .print-page{max-width:1400px}
-    .print-table th,.print-table td{font-size:9px;padding:4px;text-align:center;vertical-align:middle}
+    .print-table th,.print-table td{font-size:calc(9px + var(--desktop-font-increment, 0px));padding:4px;text-align:center;vertical-align:middle}
     .print-table td:nth-child(2),.print-table td:nth-child(13){text-align:left}
     .app-title{text-align:center;letter-spacing:2px;margin:8px 0 18px}
-    .agency-line{margin:8px 0 18px;font-size:13px}
+    .agency-line{margin:8px 0 18px;font-size:calc(13px + var(--desktop-font-increment, 0px))}
   </style>
-<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-4')}}"></head>
+<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-5')}}"></head>
 <body class="landscape-document desktop-print"><div class="print-controls no-print"><a class="btn" href="{{url_for('app_plan')}}">Back to records</a><div class="actions"><p>Print preview · A4 landscape</p><button class="btn blue" onclick="window.print()">Print document</button></div></div>
 <div class="content">
 

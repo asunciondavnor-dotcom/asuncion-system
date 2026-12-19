@@ -1,6 +1,6 @@
 .action-confirm-dialog{border:1px solid #d7e3dd;border-radius:18px;padding:28px;width:min(460px,calc(100vw - 32px));box-sizing:border-box;color:#183b2d;background:#fff;box-shadow:0 20px 65px #0a241d40}
 .action-confirm-dialog::backdrop{background:#0a241d80}
-.action-confirm-dialog h2{margin:0 0 14px;font-size:1.3rem}
+.action-confirm-dialog h2{margin:0 0 14px;font-size:calc(1.3rem + var(--desktop-font-increment, 0px))}
 .action-confirm-dialog p{color:#52675c;line-height:1.6;margin:0 0 24px;white-space:pre-line}
 .action-confirm-dialog .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .action-confirm-dialog[data-danger="true"] .primary{background:#ad302d;border-color:#ad302d;color:#fff}
