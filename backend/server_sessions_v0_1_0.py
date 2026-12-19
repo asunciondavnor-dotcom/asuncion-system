@@ -164,31 +164,53 @@ def _clean(con):
 def _authorized(account):
     return bool(account and account.get('status')=='Active' and account.get('role') in ('Admin','Staff','Inspector'))
 
-def issue(factory,user_id,expected_password,ttl_seconds):
+def _insert_session(con,user_id,ttl_seconds):
+    token=secrets.token_urlsafe(32)
+    digest=token_hash(token)
+    signed_at=int(time.time())
+    key=os.environ.get('PSMS_SESSION_ISSUANCE_KEY','')
+    if not re.fullmatch(r'[0-9a-f]{64}',key):
+        raise Unavailable('Session issuance is unavailable.',reason='readiness:contract_rejected')
+    message=f'asuncion-session-v1:{user_id}:{digest}:{ttl_seconds}:{signed_at}'.encode('ascii')
+    proof=hmac.digest(bytes.fromhex(key),message,'sha256').hex()
+    con.execute('select psms_session_gate.issue(?,?,?,?,?)',(user_id,digest,ttl_seconds,signed_at,proof))
+    return token
+
+
+def _change_own_password(con,user_id,digest,expected_password,new_hash):
+    row=con.execute('select psms_session_gate.change_password(?,?,?,?,?) as changed',
+                    (user_id,digest,user_id,expected_password,new_hash)).fetchone()
+    if not row or row['changed'] is not True:
+        raise Unavailable('Password update could not be confirmed.')
+
+
+def issue(factory,user_id,expected_password,ttl_seconds, *, upgraded_hash=None, connection=None):
     if type(user_id) is not int or user_id<=0 or type(ttl_seconds) is not int or not 0<ttl_seconds<=2678400:
         raise Rejected('Invalid session request.')
     con=None
     stage='connect'
     primary_failure=None
     try:
-        con=factory()
+        con=connection if connection is not None else factory()
         stage='readiness';_ready(con)
         stage='account_lock'
         account=con.execute('select id,username,role,status,password from users where id=? for update',(user_id,)).fetchone()
         if (not _authorized(account) or type(expected_password) is not str
                 or not hmac.compare_digest(str(account['password']),expected_password)):
             raise Rejected('Account changed during authentication.')
-        token=secrets.token_urlsafe(32)
         stage='session_insert'
-        digest=token_hash(token)
-        signed_at=int(time.time())
-        key=os.environ.get('PSMS_SESSION_ISSUANCE_KEY','')
-        if not re.fullmatch(r'[0-9a-f]{64}',key):
-            raise Unavailable('Session issuance is unavailable.',reason='readiness:contract_rejected')
-        message=f'asuncion-session-v1:{user_id}:{digest}:{ttl_seconds}:{signed_at}'.encode('ascii')
-        proof=hmac.digest(bytes.fromhex(key),message,'sha256').hex()
-        con.execute('select psms_session_gate.issue(?,?,?,?,?)',(user_id,digest,ttl_seconds,signed_at,proof))
-        stage='commit';con.commit()
+        token=_insert_session(con,user_id,ttl_seconds)
+        if upgraded_hash is not None:
+            # The password gate requires an active session. Keep this first
+            # token private and uncommitted. Changing the hash revokes it.
+            stage='password_update'
+            _change_own_password(con,user_id,token_hash(token),expected_password,upgraded_hash)
+            stage='revocation_check'
+            _confirmed_password(con,user_id,upgraded_hash)
+            stage='session_insert'
+            token=_insert_session(con,user_id,ttl_seconds)
+        if connection is None:
+            stage='commit';con.commit()
         return {k:account[k] for k in ('id','username','role','status')},token
     except Rejected:raise
     except Unavailable as error:
@@ -198,7 +220,7 @@ def issue(factory,user_id,expected_password,ttl_seconds):
         primary_failure=_failure(stage,error)
         raise primary_failure from None
     finally:
-        try:_clean(con)
+        try:_clean(con if connection is None else None)
         except Unavailable:
             # Retain the first diagnostic when rollback/close also fails. No
             # session is returned on either failure; successful paths still
@@ -263,9 +285,7 @@ def replace_password(factory,token,user_id,expected_password,new_hash,audit=None
                 or not hmac.compare_digest(str(account['password']),expected_password)):
             raise Rejected('Authentication changed; sign in again.')
         stage='password_update'
-        if not con.execute('select psms_session_gate.change_password(?,?,?,?,?) as changed',
-                           (user_id,digest,user_id,expected_password,new_hash)).fetchone()['changed']:
-            raise Unavailable('Password update could not be confirmed.')
+        _change_own_password(con,user_id,digest,expected_password,new_hash)
         stage='revocation_check';_confirmed_password(con,user_id,new_hash)
         # Reviewed migration trigger revokes ALL sessions atomically with this
         # password change, including this request and other browsers/processes.

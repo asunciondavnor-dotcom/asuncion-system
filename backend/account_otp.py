@@ -17,6 +17,7 @@ from werkzeug.security import check_password_hash,generate_password_hash
 import account_management
 import account_profiles
 import account_recovery
+import login_attempts
 
 bp=Blueprint('account_otp',__name__)
 GENERIC='If the supplied details are eligible, a code was requested. It expires after 180 seconds. Do not immediately resend.'
@@ -174,20 +175,24 @@ def protected(template,**values):
     return response
 
 
+TEMPORARY_TICKET_SQL = 'select psms_accounts.temporary_password_probe_v1(?) as ticket'
+
+
 def temporary_password_ticket(application, username):
-    row=application['q']('select psms_accounts.temporary_password_probe_v1(?) as ticket',(username,),one=True)
+    row=application['q'](TEMPORARY_TICKET_SQL,(username,),one=True)
     return (row or {}).get('ticket')
 
 
-def temporary_sign_in(application, username, password):
-    if not 12<=len(password)<=1024:
-        return False
-    ticket=temporary_password_ticket(application,username)
-    if not ticket or not check_password_hash(ticket['password_hash'],password):
-        return False
+def verified_temporary_ticket(connection, username, password):
+    row=connection.execute(TEMPORARY_TICKET_SQL,(username,)).fetchone()
+    ticket=(row or {}).get('ticket')
+    valid=login_attempts.verify_password(ticket['password_hash'] if ticket else None,password)
+    return ticket if valid and 12<=len(password)<=1024 else None
+
+
+def start_temporary_session(username, ticket):
     session.clear()
     session['temporary_password']={'username':username,'revision':ticket['revision'],'at':int(time.time())}
-    return True
 
 
 def shield(handler):
@@ -225,7 +230,17 @@ def temporary():
         password=request.form.get('new_password','')
         digest=code_digest(request.form.get('setup_code','').strip())
         error=account_management.password_issue(password)
-        if not email or not 12<=len(current_password)<=1024 or not check_password_hash(ticket['password_hash'],current_password):
+        with login_attempts.attempt(api()['conn'],pending['username'],request.remote_addr,
+                                    current_app.config['PSMS_ENV']) as attempt:
+            if attempt.blocked:
+                flash(login_attempts.FAILURE_MESSAGE,'error')
+                return redirect(url_for('login'))
+            valid=12<=len(current_password)<=1024 and check_password_hash(ticket['password_hash'],current_password)
+            if not valid:
+                attempt.fail()
+        if not valid:
+            error=login_attempts.FAILURE_MESSAGE
+        elif not email:
             error='Enter your current temporary password and the Gmail registered by your Admin.'
         elif password!=request.form.get('confirm_password'):
             error='Passwords must match.'

@@ -14,6 +14,7 @@ import server_sessions_v0_1_0 as server_sessions
 import account_management
 import account_recovery
 import account_otp
+import login_attempts
 import audit_trail
 import activity_notifications
 import employee_onboarding
@@ -2366,44 +2367,36 @@ def login():
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
         password = request.form.get('password') or ''
+        authenticated = sid = ticket = None
         try:
-            user = q('select * from users where username=?', (username,), one=True)
+            with login_attempts.attempt(conn, username, request.remote_addr, app.config['PSMS_ENV']) as attempt:
+                if not attempt.blocked:
+                    user = attempt.con.execute('select * from public.users where username=?', (username,)).fetchone()
+                    stored = str(user['password'] or '') if user else None
+                    valid = login_attempts.verify_password(stored, password)
+                    ticket = account_otp.verified_temporary_ticket(attempt.con, username, password)
+                    if ticket:
+                        attempt.succeed()
+                    elif valid and server_sessions._authorized(user):
+                        upgraded = (generate_password_hash(password, method='scrypt')
+                                    if stored.startswith('pbkdf2:') else None)
+                        authenticated, sid = server_sessions.issue(
+                            conn, user['id'], stored, int(app.permanent_session_lifetime.total_seconds()),
+                            upgraded_hash=upgraded, connection=attempt.con)
+                        attempt.succeed()
+                    else:
+                        attempt.fail()
+        except server_sessions.Rejected:
+            flash(login_attempts.FAILURE_MESSAGE,'error')
+            return render_template('login.html', title='Login')
         except Exception as error:
-            app.logger.warning('Sign-in account lookup unavailable [%s].',
-                               server_sessions.failure_reason(error, stage='account_lookup'))
+            app.logger.warning('Sign-in unavailable [%s].', server_sessions.failure_reason(error))
             return Response('Sign-in is temporarily unavailable. Please contact the administrator.',
                             status=503, mimetype='text/plain')
-        valid = False
-        if user:
-            if user.get('role') in ('Staff','Inspector'):
-                try:
-                    if account_otp.temporary_sign_in(globals(),username,password):
-                        return redirect(url_for('account_otp.temporary'))
-                except Exception:
-                    app.logger.warning('Temporary password sign-in unavailable')
-            stored = str(user['password'] or '')
-            try:
-                valid = check_password_hash(stored, password)
-            except Exception:
-                valid = False
-            if (user.get('status') != 'Active'
-                    or user.get('role') not in ('Admin', 'Staff', 'Inspector')):
-                valid = False
-        if valid:
-            try:
-                authenticated, sid = server_sessions.issue(
-                    conn, user['id'], stored, int(app.permanent_session_lifetime.total_seconds()))
-            except server_sessions.Rejected:
-                flash('Account changed during sign-in. Please try again.','error')
-                return render_template('login.html', title='Login')
-            except server_sessions.Unavailable as error:
-                # Fixed diagnostic codes only. Never log the driver exception,
-                # submitted account, password, session token or connection URL.
-                app.logger.warning('Sign-in unavailable [%s]; cleanup_failed=%s.',
-                                   server_sessions.failure_reason(error),
-                                   getattr(error, 'cleanup_failed', False) is True)
-                return Response('Sign-in is temporarily unavailable. Please contact the administrator.',
-                                status=503, mimetype='text/plain')
+        if ticket:
+            account_otp.start_temporary_session(username,ticket)
+            return redirect(url_for('account_otp.temporary'))
+        if authenticated:
             session.clear()
             session['logged_in'] = True
             session['user_id'] = authenticated['id']
@@ -2416,7 +2409,7 @@ def login():
                 pass
             flash('Login successful.','success')
             return redirect(url_for(home_endpoint()))
-        flash('Invalid username or password.','error')
+        flash(login_attempts.FAILURE_MESSAGE,'error')
     return render_template('login.html', title='Login')
 
 @app.route('/logout', methods=['POST'])
@@ -2925,6 +2918,20 @@ def signed_ppmp_original(id):
     return signed_ppmp.original(globals(), id)
 
 
+def ppmp_approval_block(row):
+    if 'reviewed_by_user_id' in row:
+        reviewer = row['reviewed_by_user_id']
+        if reviewer is None:
+            return 'The reviewer could not be identified. Edit and review this PPMP again before approval.'
+        same_reviewer = reviewer == session.get('user_id')
+    else:
+        reviewer = str(row.get('reviewed_by') or '').strip()
+        if not reviewer:
+            return 'The reviewer could not be identified. Edit and review this PPMP again before approval.'
+        same_reviewer = reviewer.casefold() == session.get('username', '').casefold()
+    return 'A different Staff or Admin account must approve this PPMP.' if same_reviewer else ''
+
+
 @app.route('/ppmp/<int:id>/view')
 def ppmp_review(id):
     row = q('select * from ppmp where id=?', (id,), one=True)
@@ -2939,7 +2946,8 @@ def ppmp_review(id):
     )]
     status = str(d.get('status') or 'Draft')
     can_review = status == 'Draft' and current_role() in ('Admin', 'Staff')
-    can_approve = status == 'Reviewed' and can_authorize('ppmp')
+    approval_block = ppmp_approval_block(d) if status == 'Reviewed' and can_authorize('ppmp') else ''
+    can_approve = status == 'Reviewed' and can_authorize('ppmp') and not approval_block
     records = [
         {'label': 'PPMP Category', 'value': d.get('type') or '—'},
         {'label': 'Source Type', 'value': ppmp_source_label(d.get('source_type')) or 'Manual / Imported'},
@@ -2958,6 +2966,7 @@ def ppmp_review(id):
             {'label': 'PPMP Total', 'value': money_text(d.get('total'))},
         ],
         item_sections=sections,
+        text_blocks=[{'title': 'Approval', 'content': approval_block}] if approval_block else None,
         review_url=url_for('ppmp_mark_reviewed', id=id),
         review_label=f'Mark PPMP {d["no"]} as Reviewed',
         review_effect='Completing review records that every PPMP item and stored field was checked. Approval becomes available after this step.',
@@ -3024,12 +3033,19 @@ def ppmp_approve(id):
     if status != 'Reviewed':
         flash('PPMP must be marked Reviewed before it can be approved.')
         return redirect(url_for('ppmp_review', id=id))
+    approval_block = ppmp_approval_block(row)
+    if approval_block:
+        flash(approval_block,'error')
+        return redirect(url_for('ppmp_review', id=id))
     errors = planning_item_errors(parse_items(row.get('items')), require_structured=row.get('source_type') == 'OCR')
     if errors:
         flash(' '.join(errors) + ' Correct the item before approval.')
         return redirect(url_for('ppmp_review', id=id))
-    changed = audited_update("update ppmp set status=?, approved_by=?, approved_at=? where id=? and status='Reviewed' and items=?",
-                      ('Approved', session.get('username',''), now(), id, row['items']),
+    changed = audited_update("""update ppmp set status=?, approved_by=?, approved_at=?
+                         where id=? and status='Reviewed' and items=?
+                         and reviewed_by is not distinct from ? and reviewed_at is not distinct from ?""",
+                      ('Approved', session.get('username',''), now(), id, row['items'],
+                       row.get('reviewed_by'), row.get('reviewed_at')),
                       'Approved PPMP', 'PPMP', row['no'], 'PPMP approved after explicit review completion')
     if changed != 1:
         flash('PPMP status changed. Reopen the review page before approving.')
@@ -3366,11 +3382,11 @@ def app_approve(id):
     guard = require_review_confirmation('app_review', id)
     if guard:
         return guard
-    if row['status'] == 'Approved':
-        flash('APP is already approved.')
+    if row['status'] != 'For Review':
+        flash('Only an APP marked For Review can be approved.','error')
         return redirect(url_for('app_review', id=id))
-    changed = audited_update('update app_plan set status=? where id=? and status is not distinct from ? and items is not distinct from ?',
-        ('Approved',id,row.get('status'),row.get('items')), 'Approved APP','APP',row['no'],'APP approved after full item review')
+    changed = audited_update("update app_plan set status=? where id=? and status='For Review' and items is not distinct from ?",
+        ('Approved',id,row.get('items')), 'Approved APP','APP',row['no'],'APP approved after full item review')
     if changed != 1:
         flash('APP changed during approval. Reopen its review page.')
         return redirect(url_for('app_review', id=id))
@@ -3475,11 +3491,11 @@ def pr_approve(id):
     guard = require_review_confirmation('pr_review', id)
     if guard:
         return guard
-    if row['status'] == 'Approved':
-        flash('PR is already approved.')
+    if row['status'] != 'For Review':
+        flash('Only a PR marked For Review can be approved.','error')
         return redirect(url_for('pr_review', id=id))
-    changed = audited_update('update pr set status=? where id=? and status is not distinct from ? and items is not distinct from ?',
-        ('Approved',id,row.get('status'),row.get('items')), 'Approved PR','PR',row['no'],'Purchase Request approved')
+    changed = audited_update("update pr set status=? where id=? and status='For Review' and items is not distinct from ?",
+        ('Approved',id,row.get('items')), 'Approved PR','PR',row['no'],'Purchase Request approved')
     if changed != 1:
         flash('PR changed during approval. Reopen its review page.')
         return redirect(url_for('pr_review', id=id))
@@ -3634,19 +3650,17 @@ def aoq_source_file(id):
     private_source = durable_ocr.aoq_source(globals(), id)
     if private_source is not None:
         return private_source
-    row = q('select ocr_filename, stored_filename from aoq where id=?', (id,), one=True)
+    # Legacy disk records have no recorded uploader.
+    row = q('select ocr_filename, stored_filename from aoq where id=? and ?', (id, is_admin()), one=True)
     if not row or not row['stored_filename']:
-        flash('The original AOQ source file is not available for this record.')
-        return redirect(url_for('aoq_review', id=id))
+        abort(404)
     stored = os.path.basename(str(row['stored_filename']))
-    path = os.path.join(AOQ_UPLOAD_DIR, stored)
-    if not os.path.exists(path):
-        flash('The original AOQ source file could not be found.')
-        return redirect(url_for('aoq_review', id=id))
-    return send_from_directory(
-        AOQ_UPLOAD_DIR, stored, as_attachment=False,
-        download_name=row['ocr_filename'] or stored,
+    response = send_from_directory(
+        AOQ_UPLOAD_DIR, stored, as_attachment=True, mimetype='application/octet-stream',
+        download_name=secure_filename(row['ocr_filename'] or stored) or 'source-document',
     )
+    response.headers.update({'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store'})
+    return response
 
 
 @app.route('/aoq/<int:id>/approve', methods=['POST'])

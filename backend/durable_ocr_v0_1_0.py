@@ -686,7 +686,11 @@ def aoq_post(api):
     return redirect(url_for('aoq',**({} if action=='clear_ocr' else dict(draft_id=did))))
 
 def aoq_source(api,did):
-    row=api['q']("select s.filename,s.extension,s.content from psms_documents.sources s join psms_documents.aoq_drafts d on d.source_id=s.id where d.official_aoq_id=? and d.status='CONFIRMED'",(did,),one=True)
+    row=api['q']("""select s.extension,s.content
+        from psms_documents.sources s
+        join psms_documents.aoq_drafts d on d.source_id=s.id and d.owner_id=s.owner_id
+        where d.official_aoq_id=? and d.status='CONFIRMED' and s.kind='aoq'
+          and (s.owner_id=? or ?)""",(did,_uid(),api['is_admin']()),one=True)
     if not row:return None
     response=Response(bytes(row['content']),mimetype='application/octet-stream')
     response.headers['Content-Disposition']="attachment; filename=\"source-document"+row['extension']+'"'

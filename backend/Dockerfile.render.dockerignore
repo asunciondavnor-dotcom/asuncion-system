@@ -15,4 +15,5 @@ backend/inference_releases/
 backend/output/
 backend/public/
 backend/temp/
+backend/tests/
 backend/uploads/

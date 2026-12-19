@@ -257,6 +257,16 @@ def rpc(api,name,values):
         abort(409,description='The reviewed source-comparison refresh contract is unavailable.')
     try:
         with api['durable_ocr'].transaction(api,read_committed=True) as (con,uid):
+            if name == 'approve_pr_v1':
+                # The existing RPC returns an idempotent Approved receipt. Hold
+                # the same row lock so only the transitioning request succeeds.
+                con.execute("SET LOCAL lock_timeout = '5s'")
+                record = con.execute('select status from public.pr where id=? for update',
+                                     (values[0],)).fetchone()
+                if not record:
+                    abort(404,description='The selected purchase request is unavailable.')
+                if record['status'] != 'For Review':
+                    abort(409,description='Only a PR marked For Review can be approved.')
             sql='select * from '+api_schema()+'.'+name+'('+','.join('?::'+kind for kind in RPC[name])+')'
             receipt=con.execute(sql,values).fetchone()
             if not receipt:raise RuntimeError('Operation receipt unavailable')
