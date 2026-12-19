@@ -233,13 +233,12 @@ def temporary():
         with login_attempts.attempt(api()['conn'],pending['username'],request.remote_addr,
                                     current_app.config['PSMS_ENV']) as attempt:
             if attempt.blocked:
-                flash(login_attempts.FAILURE_MESSAGE,'error')
+                flash(login_attempts.LOCKOUT_MESSAGE,'error')
                 return redirect(url_for('login'))
             valid=12<=len(current_password)<=1024 and check_password_hash(ticket['password_hash'],current_password)
-            if not valid:
-                attempt.fail()
+            locked=not valid and attempt.fail()
         if not valid:
-            error=login_attempts.FAILURE_MESSAGE
+            error=login_attempts.LOCKOUT_MESSAGE if locked else login_attempts.FAILURE_MESSAGE
         elif not email:
             error='Enter your current temporary password and the Gmail registered by your Admin.'
         elif password!=request.form.get('confirm_password'):

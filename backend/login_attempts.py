@@ -8,6 +8,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 
 FAILURE_MESSAGE = 'Invalid username or password. Please try again later.'
+LOCKOUT_MESSAGE = 'Too many failed sign-in attempts. Please try again after the 15-minute lockout.'
 DUMMY_HASH = generate_password_hash(secrets.token_urlsafe(32), method='scrypt')
 USERNAME_LIMIT = 5
 PEER_LIMIT = 50
@@ -59,6 +60,7 @@ class Attempt:
             values(to_char(clock_timestamp(),'Mon DD, YYYY HH12:MI AM'),? ,? ,? ,? ,?)""",
             ('Unauthenticated', 'Sign-in locked' if locked else 'Sign-in failed',
              'Account', '', 'Password authentication failed in the retry window.'))
+        return locked
 
     def succeed(self):
         # Successful sign-in must not erase the shared peer failure budget.

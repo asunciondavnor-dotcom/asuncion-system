@@ -50,10 +50,10 @@ class LoginAttemptsTests(unittest.TestCase):
         return login_attempts.attempt(lambda: self.db, username, '127.0.0.1', mode)
 
     def test_case_insensitive_lockout_and_expiry(self):
-        for _ in range(5):
+        for failure in range(1, 6):
             with self.attempt() as attempt:
                 self.assertFalse(attempt.blocked)
-                attempt.fail()
+                self.assertEqual(attempt.fail(), failure == 5)
         with self.attempt('SOMEONE') as attempt:
             self.assertTrue(attempt.blocked)
         self.assertEqual(self.db.audit[-1][1], 'Sign-in locked')
@@ -102,6 +102,7 @@ class LoginAttemptsTests(unittest.TestCase):
         limiter = Mock(attempt=lambda *args: nullcontext(attempt))
         limiter.verify_password = login_attempts.verify_password
         limiter.FAILURE_MESSAGE = login_attempts.FAILURE_MESSAGE
+        limiter.LOCKOUT_MESSAGE = login_attempts.LOCKOUT_MESSAGE
         namespace = dict(app=app, request=request, session=session, Response=Response, flash=flash,
                          render_template=lambda *args, **kwargs: get_flashed_messages(),
                          login_attempts=limiter, conn=Mock(), account_otp=account_otp,
@@ -110,12 +111,16 @@ class LoginAttemptsTests(unittest.TestCase):
                          url_for=lambda endpoint: '/home', redirect=lambda location: location)
         exec(compile(ast.Module(body=[login], type_ignores=[]), str(source), 'exec'), namespace)
         with patch.object(server_sessions, 'issue', issue):
-            for row, blocked in ((None, False), (user, False), (user, True)):
-                attempt.blocked = blocked
-                conn.execute.return_value.fetchone.return_value = row
-                with app.test_request_context('/login', method='POST', data={'username': 'Staff', 'password': 'wrong'}):
-                    self.assertEqual(namespace['login'](), [login_attempts.FAILURE_MESSAGE])
+            for row in (None, user):
+                for blocked, reaches_limit in ((False, False), (False, True), (True, False)):
+                    attempt.blocked = blocked
+                    attempt.fail.return_value = reaches_limit
+                    conn.execute.return_value.fetchone.return_value = row
+                    with app.test_request_context('/login', method='POST', data={'username': 'Staff', 'password': 'wrong'}):
+                        message = login_attempts.LOCKOUT_MESSAGE if blocked or reaches_limit else login_attempts.FAILURE_MESSAGE
+                        self.assertEqual(namespace['login'](), [message])
             attempt.blocked = False
+            conn.execute.return_value.fetchone.return_value = user
             with app.test_request_context('/login', method='POST', data={'username': 'Staff', 'password': 'unit-test-password'}):
                 self.assertEqual(namespace['login'](), '/home')
                 self.assertTrue(issue.call_args.kwargs['upgraded_hash'].startswith('scrypt:'))

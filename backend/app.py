@@ -2368,9 +2368,11 @@ def login():
         username = (request.form.get('username') or '').strip()
         password = request.form.get('password') or ''
         authenticated = sid = ticket = None
+        locked = False
         try:
             with login_attempts.attempt(conn, username, request.remote_addr, app.config['PSMS_ENV']) as attempt:
-                if not attempt.blocked:
+                locked = attempt.blocked
+                if not locked:
                     user = attempt.con.execute('select * from public.users where username=?', (username,)).fetchone()
                     stored = str(user['password'] or '') if user else None
                     valid = login_attempts.verify_password(stored, password)
@@ -2385,7 +2387,7 @@ def login():
                             upgraded_hash=upgraded, connection=attempt.con)
                         attempt.succeed()
                     else:
-                        attempt.fail()
+                        locked = attempt.fail()
         except server_sessions.Rejected:
             flash(login_attempts.FAILURE_MESSAGE,'error')
             return render_template('login.html', title='Login')
@@ -2409,7 +2411,7 @@ def login():
                 pass
             flash('Login successful.','success')
             return redirect(url_for(home_endpoint()))
-        flash(login_attempts.FAILURE_MESSAGE,'error')
+        flash(login_attempts.LOCKOUT_MESSAGE if locked else login_attempts.FAILURE_MESSAGE,'error')
     return render_template('login.html', title='Login')
 
 @app.route('/logout', methods=['POST'])
