@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'extended' %}
 {% from 'pr_po_verification_ui.html' import result_badge,document_panel,findings_table with context %}
 {% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/procurement-workflow.css')}}">{% endblock %}
 {% block content %}{% if display is not defined %}{% set display={'status':'Needs Review','percentage':'Not calculated','explanation':'Saved result details are unavailable in this read-only preview.','findings':[]} %}{% endif %}<div class="pr-po-simple"><section class="card"><h2>PR–PO Verification Result</h2>

@@ -51,7 +51,11 @@ function renderDashboard() {
   if (!source) return;
   hideChartDetail();
   const d = JSON.parse(source.textContent), ns = 'http://www.w3.org/2000/svg';
-  const colors = ['#2678ee','#119361','#e2a400','#ed8032','#e84658','#8a56d9','#1999a6','#667586'];
+  const colors = ['#154734','#1f5a43','#334155','#475569','#64748b','#71717a','#b45309','#94a3b8'];
+  const sparkColors = ['#1d4ed8','#b45309','#15803d','#b91c1c'];
+  const statusColors = {'Approved':'#154734','For Review':'#b45309','Reviewed':'#ea580c','Draft':'#64748b','Rejected':'#b91c1c'};
+  const categoryColors = ['#154734','#334155','#64748b','#b45309'];
+  const outcomeColors = {'Acceptable':'#154734','Needs Review':'#b45309','Needs Recanvass':'#64748b','Reject':'#b91c1c'};
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const el = (name, attrs = {}, text) => {
     const node = document.createElementNS(ns, name);
@@ -66,11 +70,15 @@ function renderDashboard() {
   }
   function axes(root, max, width, height, bottom = 24) {
     const top = 16, left = 27, right = width - 5, floor = height - bottom;
-    const step = Math.max(1, Math.ceil(max / 4)), cap = step * 4;
-    for (let i=0; i<=4; i++) {
-      const y = floor - (floor-top)*i/4;
-      root.append(el('line', {x1:left,y1:y,x2:right,y2:y,stroke:'#edf1f6','stroke-width':1}));
-      root.append(el('text', {x:left-7,y:y+4,'text-anchor':'end',fill:'#243149','font-size':11,'font-weight':650},i*step));
+    const target = Math.max(1,max/4);
+    const unit = 10**Math.floor(Math.log10(target));
+    const step = unit*[1,2,2.5,5,10].find(value=>value*unit>=target);
+    const ticks = Math.max(1,Math.ceil(max/step));
+    const cap = step*ticks;
+    for (let i=0; i<=ticks; i++) {
+      const y = floor - (floor-top)*i/ticks;
+      root.append(el('line', {x1:left,y1:y,x2:right,y2:y,stroke:'#f0f0f2','stroke-width':1}));
+      root.append(el('text', {x:left-7,y:y+4,'text-anchor':'end',fill:'#71717a','font-size':11},i*step));
     }
     return {left,right,floor,top,cap};
   }
@@ -83,12 +91,12 @@ function renderDashboard() {
     const a = axes(root,Math.max(0,...rows.map(r=>r.count)),width,height,25);
     const slot = (a.right-a.left)/rows.length;
     rows.forEach((r,i) => {
-      const h = (a.floor-a.top)*r.count/a.cap, x = a.left+slot*i+slot*.11;
-      const rect = el('rect', {x,y:a.floor-h,width:slot*.78,height:h,rx:4,fill:palette[i%palette.length]});
+      const center = a.left+slot*(i+.5);
+      const h = (a.floor-a.top)*r.count/a.cap, width = slot*.45;
+      const rect = el('rect', {x:center-width/2,y:a.floor-h,width,height:h,rx:6,fill:palette[i%palette.length]});
       const mark = chartDetail(el('g'), `${r.label}: ${r.count}${r.kind ? ' '+r.kind : ''}`);
       mark.append(rect);
-      mark.append(el('text',{x:x+slot*.39,y:a.floor-h-4,'text-anchor':'middle',fill:'#10182a','font-size':14,'font-weight':750},r.count));
-      mark.append(el('text',{x:x+slot*.39,y:a.floor+17,'text-anchor':'middle',fill:'#18233a','font-size':11,'font-weight':650},r.label));
+      mark.append(el('text',{x:center,y:a.floor+17,'text-anchor':'middle',fill:'#71717a','font-size':12},r.label));
       root.append(mark);
     });
   }
@@ -100,6 +108,18 @@ function renderDashboard() {
       });
       root.append(chartDetail(target, describe(index)));
     });
+  }
+  function drawTrend(root, points, floor) {
+    if (!points.length) return;
+    const first = points[0], last = points[points.length - 1];
+    const curve = points.slice(1).reduce((path,[x,y],index) => {
+      const [previousX,previousY] = points[index];
+      const midpoint = (previousX+x)/2;
+      return path + ` C ${midpoint} ${previousY} ${midpoint} ${y} ${x} ${y}`;
+    },`M ${first[0]} ${first[1]}`);
+    root.append(el('path',{d:`${curve} L ${last[0]} ${floor} H ${first[0]} Z`,fill:'#154734',opacity:0.07}));
+    root.append(el('path',{d:curve,fill:'none',stroke:'#154734','stroke-width':2}));
+    points.forEach(([cx,cy])=>root.append(el('circle',{cx,cy,r:3.1,fill:'#fff',stroke:'#154734','stroke-width':1.5})));
   }
   const currentMonths = months.slice(0,d.monthly_totals.length);
   const kpiSeries = [
@@ -120,26 +140,32 @@ function renderDashboard() {
     node.replaceChildren();
     const peak = Math.max(0,...series.map(row=>row.count));
     if (!peak) return;
-    const graph = el('svg',{viewBox:'0 0 70 35',role:'img','aria-label':title});
-    const barWidth = 70/series.length;
-    series.forEach(({label,count},i)=>{
-      const height = 34*count/peak;
-      const bar = el('rect',{x:i*barWidth,y:35-height,width:Math.max(1,barWidth-2),height,rx:1,fill:'#76d89d'});
-      graph.append(chartDetail(bar, `${label}: ${count}`, false));
-    });
+    const graph = el('svg',{viewBox:'0 0 72 30',role:'img','aria-label':title});
+    const points = series.map(({count},i)=>[
+      series.length === 1 ? 36 : 2 + i*68/(series.length - 1),
+      28 - 25*count/peak
+    ]);
+    const line = chartDetail(el('polyline', {
+      points: points.map(point=>point.join(',')).join(' '), fill:'none',
+      stroke:sparkColors[index], 'stroke-width':1.75, 'stroke-linecap':'round', 'stroke-linejoin':'round'
+    }), title, false);
+    graph.append(line);
+    if (points.length === 1) graph.append(el('circle',{cx:36,cy:points[0][1],r:2,fill:sparkColors[index]}));
     node.append(graph);
   });
-  function donut(id, rows, percentagesOnly = false) {
+  function donut(id, rows) {
     hideChartDetail();
     const total = rows.reduce((s,r)=>s+r.count,0), chart = document.getElementById(id+'-chart');
     const ring = el('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' });
     let offset = 0;
-    rows.filter(row => row.count > 0).forEach(row => {
+    const nonzero = rows.filter(row => row.count > 0);
+    nonzero.forEach(row => {
       const length = row.count / total * 100;
+      const gap = nonzero.length > 1 ? Math.min(length*.3,.65) : 0;
       const segment = el('circle', {
-        cx: 50, cy: 50, r: 38, fill: 'none', stroke: row.color, 'stroke-width': 24,
-        pathLength: 100, 'stroke-dasharray': `${length} ${100 - length}`,
-        'stroke-dashoffset': -offset, transform: 'rotate(-90 50 50)'
+        cx: 50, cy: 50, r: 42, fill: 'none', stroke: row.color, 'stroke-width': 16,
+        pathLength: 100, 'stroke-dasharray': `${length-gap} ${100-length+gap}`,
+        'stroke-dashoffset': -offset-gap/2, transform: 'rotate(-90 50 50)'
       });
       ring.append(chartDetail(segment, `${row.label}: ${row.count} (${row.percent}%)`, false));
       offset += length;
@@ -153,7 +179,7 @@ function renderDashboard() {
       const li = document.createElement('li'), dot = document.createElement('span'), label = document.createElement('span'), value = document.createElement('span');
       dot.className='dash-dot'; dot.style.background=r.color;
       label.className='legend-label'; label.textContent=r.label;
-      value.className='legend-value'; value.textContent=percentagesOnly ? `${r.percent}%` : `${r.count} (${r.percent}%)`;
+      value.className='legend-value'; value.textContent=r.count.toLocaleString('en-US');
       li.append(dot,label,value); legend.append(li);
       li.tabIndex = 0;
       li.setAttribute('aria-label', `${r.label}: ${r.count} (${r.percent}%)`);
@@ -169,11 +195,12 @@ function renderDashboard() {
   };
   pipelinePeriod.onchange = drawPipeline;
   drawPipeline();
-  bars('nlp-chart',d.nlp,335,d.nlp.map(r=>r.color));
+  bars('nlp-chart',d.nlp,335,d.nlp.map(r=>outcomeColors[r.label] || r.color));
   const statusModule = document.getElementById('status-module');
-  statusModule.onchange = () => donut('status',d.statuses[statusModule.value] || d.statuses.all);
+  statusModule.onchange = () => donut('status',(d.statuses[statusModule.value] || d.statuses.all)
+    .map(row=>({...row,color:statusColors[row.label] || row.color})));
   statusModule.onchange();
-  donut('category',d.inventory.categories,true);
+  donut('category',d.inventory.categories.map((row,i)=>({...row,color:categoryColors[i%categoryColors.length]})));
   donut('pending',d.pending);
   document.getElementById('monthly-total').textContent = d.monthly_summary.total.toLocaleString('en-US');
   document.getElementById('monthly-peak').textContent = d.monthly_summary.peak_month
@@ -190,15 +217,13 @@ function renderDashboard() {
     trendAxes.left + (trendAxes.right-trendAxes.left)*(i+.5)/added.length,
     trendAxes.floor - (trendAxes.floor-trendAxes.top)*count/trendAxes.cap
   ]);
-  trend.append(el('polyline',{points:trendPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#118455','stroke-width':2}));
-  trendPoints.forEach(([x,y],i)=>{
-    const dot=el('circle',{cx:x,cy:y,r:3,fill:'#118455'});
-    trend.append(dot,el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':9,fill:'#172061'},months[i]));
+  drawTrend(trend,trendPoints,trendAxes.floor);
+  trendPoints.forEach(([x],i)=>{
+    trend.append(el('text',{x,y:trendAxes.floor+15,'text-anchor':'middle','font-size':11,fill:'#71717a'},months[i]));
   });
   const trendSlot = (trendAxes.right - trendAxes.left) / added.length;
   monthDetails(trend, trendPoints, trendAxes, trendHeight, trendSlot,
     index => `${months[index]} ${d.year} · Inventory records added: ${added[index]}`);
-  const monthlyColors=['#428fff','#22a568','#ffbf32','#ff4865','#96aaba'];
   // Flask JSON sorts object keys; preserve the approved series/legend order.
   const monthlyEntries=['PPMP','APP','PR','PO','Others'].map(key=>[key,d.monthly[key]]);
   const totals=d.monthly_totals;
@@ -207,32 +232,34 @@ function renderDashboard() {
   const monthHeight = monthContainer.clientHeight;
   const chart=svg('monthly-chart',monthWidth,monthHeight,`${d.year} documents created per month. `+totals.map((value,i)=>`${months[i]}: ${value}`).join('; '));
   const a=axes(chart,Math.max(...totals),monthWidth,monthHeight,22), slot=(a.right-a.left)/12;
-  const legend = document.getElementById('monthly-legend');
-  legend.replaceChildren();
-  monthlyEntries.forEach(([label,values],series)=>{
-    const color=monthlyColors[series];
-    const item=document.createElement('span'), dot=document.createElement('i');dot.className='dash-dot';dot.style.background=color;item.append(dot,document.createTextNode(label));
-    const seriesTotal = values.slice(0, totals.length).reduce((sum, count) => sum + count, 0);
-    legend.append(chartDetail(item, `${label} · ${d.year}: ${seriesTotal} documents`));
-    const points=values.slice(0,totals.length).map((value,i)=>[a.left+slot*(i+.5),a.floor-(a.floor-a.top)*value/a.cap]);
-    chart.append(el('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2}));
-    points.forEach(([x,y],i)=>{
-      if (!values[i]) return;
-      const marker=el('circle',{cx:x,cy:y,r:3,fill:color});
-      chart.append(marker);
-    });
-  });
   const totalPoints=totals.map((value,i)=>[a.left+slot*(i+.5),a.floor-(a.floor-a.top)*value/a.cap]);
-  chart.append(el('polyline',{points:totalPoints.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#12834c','stroke-width':2.5,'stroke-dasharray':'4 2'}));
-  totalPoints.forEach(([x,y],i)=>{
-    const marker=el('circle',{cx:x,cy:y,r:2.8,fill:'#fff',stroke:'#12834c','stroke-width':1.5});
-    chart.append(marker);
-  });
-  if (d.monthly_summary.peak) {
-    const [x,y]=totalPoints[totals.indexOf(d.monthly_summary.peak)];
-    chart.append(el('text',{x,y:Math.max(11,y-6),'text-anchor':'middle',fill:'#125a35','font-size':12,'font-weight':750},d.monthly_summary.peak));
+  drawTrend(chart,totalPoints,a.floor);
+  const breakdown = document.getElementById('monthly-breakdown');
+  const legend = document.getElementById('monthly-legend');
+  if (breakdown && legend) {
+    const moduleColors = ['#1d4ed8','#15803d','#b45309','#b91c1c','#64748b'];
+    const lines = [];
+    if (breakdown.open) {
+      legend.replaceChildren();
+      monthlyEntries.forEach(([label, values], index) => {
+        const color = moduleColors[index];
+        const toDate = values.slice(0,totals.length);
+        const annualTotal = toDate.reduce((sum,count)=>sum+count,0);
+        const item = document.createElement('li');
+        const dot = document.createElement('span');
+        dot.className = 'dash-dot';
+        dot.style.background = color;
+        dot.setAttribute('aria-hidden','true');
+        item.append(dot,document.createTextNode(`${label}: ${annualTotal.toLocaleString('en-US')}`));
+        legend.append(item);
+        const points = toDate.map((count,i)=>[totalPoints[i][0], a.floor-(a.floor-a.top)*count/a.cap]);
+        lines.push(el('polyline',{points:points.map(point=>point.join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2,'aria-hidden':'true'}));
+      });
+      chart.append(...lines);
+    }
+    breakdown.ontoggle = renderDashboard;
   }
-  months.forEach((month,i)=>chart.append(el('text',{x:a.left+slot*(i+.5),y:a.floor+16,'text-anchor':'middle','font-size':9,fill:'#172061'},month)));
+  months.forEach((month,i)=>chart.append(el('text',{x:a.left+slot*(i+.5),y:a.floor+16,'text-anchor':'middle','font-size':11,fill:'#71717a'},month)));
   monthDetails(chart, totalPoints, a, monthHeight, slot, index => [
     `${months[index]} ${d.year} · Total: ${totals[index]}`,
     ...monthlyEntries.map(([label, values]) => `${label}: ${values[index]}`)

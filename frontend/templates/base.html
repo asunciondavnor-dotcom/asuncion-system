@@ -10,9 +10,9 @@
 <link rel="stylesheet" href="{{url_for('static',filename='css/reference-layout.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='css/ocr-table.css')}}">
 <link rel="stylesheet" href="{{url_for('static',filename='css/confirmation-dialog.css')}}">
-<link rel="stylesheet" href="{{url_for('static',filename='css/integrated.css',v='activity-tools-1')}}">
+<link rel="stylesheet" href="{{url_for('static',filename='css/integrated.css',v='workspace-focus-1')}}">
 <script defer src="{{url_for('static',filename='js/confirm-actions.js')}}"></script>
-<script defer src="{{url_for('static',filename='js/ui.js',v='signatory-row-cap')}}"></script>
+<script defer src="{{url_for('static',filename='js/ui.js',v='workspace-table-labels-2')}}"></script>
 <script defer src="{{url_for('static',filename='js/live-updates.js')}}"></script>
 {% if not workflow_preview and current_account %}<script defer src="{{ url_for('static', filename='js/activity-notifications.js') }}"></script>{% endif %}
 {% if active in ['ppmp','app','pr','aoq','po','nlp','iar','inventory','users','account','audit','reports','signatories'] and not workflow_preview %}<script defer src="{{url_for('static',filename='js/procurement-workspace.js',v='shared-filters-1')}}"></script>{% endif %}
@@ -20,11 +20,12 @@
 <script defer src="{{url_for('static',filename='js/record-selectors.js')}}"></script>
 {% if config.get('RENDER_MODEL_PREPARATION') and not workflow_preview and active in ('ppmp','nlp') %}<script defer src="{{url_for('static',filename='js/model-preparation.js')}}"></script>{% endif %}
 {% block head_extra %}{% endblock %}
-</head><body data-workflow-preview="{{'true' if workflow_preview else 'false'}}" data-sync-url="{{url_for('sync_revisions')}}" data-sync-topics='{{([] if workflow_preview else sync_topics(active))|tojson}}' class="reference-shell{% if active=='dashboard' %} approved-dashboard{% endif %}{% if active in ['ppmp','app','pr','aoq','po','nlp'] %} procurement-page{% endif %}">
+<link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-4')}}">
+</head><body data-workflow-preview="{{'true' if workflow_preview else 'false'}}" data-sync-url="{{url_for('sync_revisions')}}" data-sync-topics='{{([] if workflow_preview else sync_topics(active))|tojson}}' class="reference-shell{% if desktop_design %} desktop-design desktop-{{desktop_design}}{% endif %}{% if active=='dashboard' %} approved-dashboard{% endif %}{% if active in ['ppmp','app','pr','aoq','po','nlp'] %} procurement-page{% endif %}">
 <a class="skip-link" href="#mainContent">Skip to content</a>
 <div class="nav-scrim" id="navScrim" hidden></div>
 <aside class="sidebar" id="sideNav" aria-label="Main navigation">
-  <div class="brand"><img class="seal" src="{{url_for('static',filename='images/asuncion-seal.png')}}" alt="Municipality of Asuncion official seal"><div><strong>Municipality of<br>Asuncion</strong><small>Supply &amp; Property<br>Management</small></div></div>
+  <div class="brand"><img class="seal" src="{{url_for('static',filename='images/asuncion-seal.png')}}" alt="Municipality of Asuncion official seal"><div><strong>Municipality of<br> Asuncion</strong><small>Supply &amp; Property<br> Management</small></div></div>
   <button class="nav-close icon-button" id="navClose" aria-label="Close navigation">{{icon('close')}}</button>
   <nav class="nav">
     {% if not workflow_preview and session.get('role')=='Admin' %}<a class="{{'active' if active=='dashboard'}}" href="{{url_for('dashboard')}}" {% if active=='dashboard' %}aria-current="page"{% endif %}>{{icon('dashboard')}}Dashboard{% if active=='dashboard' %}<span class="active-dot"></span>{% endif %}</a>{% endif %}
@@ -48,9 +49,19 @@
 <div class="app"><main class="main">
 <header class="topbar">
   <div class="top-left"><button class="icon-button mobile-nav-toggle" id="navToggle" aria-label="Open navigation" aria-controls="sideNav" aria-expanded="false">{{icon('menu')}}</button>
-    {% block page_heading %}<strong class="page-context">{{page_title}}</strong>{% endblock %}
+    {% block page_heading %}
+    {% set subtitles = {'app':'Plan procurement activities for the year.', 'pr':'Create and manage purchase requests from approved APPs. Prepare the AOQ independently.', 'po':'Saved PO Records', 'iar':'Inspection and Acceptance Report (IAR / AIR)', 'users':'User Management', 'account':'Profile Information'} %}
+    <div class="page-context-stack">
+      <strong class="page-context">{{page_title}}</strong>
+      {% if desktop_design == 'main' and active in subtitles %}<span class="page-context-subtitle">{{subtitles[active]}}</span>{% endif %}
+    </div>
+    {% endblock %}
   </div>
-  {% block header_tools %}{% endblock %}
+  {% block header_tools %}
+  {% if desktop_design == 'main' and not workflow_preview %}
+  <a class="dash-header-search" href="{{url_for('reports')}}">{{icon('search')}}<span>Find procurement records in Reports</span></a>
+  {% endif %}
+  {% endblock %}
   <div class="top-meta">
     <span class="header-date" id="header-date">{{header_date}}</span>
     <span class="clock-pill" id="header-time" aria-live="off">--:--:-- --</span>

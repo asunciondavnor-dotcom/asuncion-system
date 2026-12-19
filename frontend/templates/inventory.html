@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'main' %}
 {% from 'procurement_ui.html' import aoq_icon %}
 {% from 'ui.html' import icon %}
 {% block content %}
 <div class="toolbar"><div><h2>Live Inventory</h2><p class="muted">Items enter Inventory after IAR approval.</p></div><a class="btn blue" href="{{url_for('ppmp_dataset')}}">Open Planning Source Workbook</a></div>
-<div class="grid grid-4" style="margin-bottom:16px">
-  <div class="card kpi"><div><div class="num">{{stock_summary.total}}</div><div class="label">Total Items</div></div><div class="kicon">{{icon('report')}}</div></div>
-  <div class="card kpi"><div><div class="num">{{stock_summary.in_stock}}</div><div class="label">In stock</div></div><div class="kicon">{{icon('report')}}</div></div>
-  <div class="card kpi"><div><div class="num">{{stock_summary.low_stock}}</div><div class="label">Low Stock</div></div><div class="kicon">{{icon('report')}}</div></div>
-  <div class="card kpi"><div><div class="num">{{stock_summary.out_of_stock}}</div><div class="label">Out of stock</div></div><div class="kicon">{{icon('report')}}</div></div>
+<div class="grid grid-4 workspace-metrics" aria-label="Inventory totals">
+  {% for label, value in [('Total Items',stock_summary.total),('In stock',stock_summary.in_stock),('Low Stock',stock_summary.low_stock),('Out of stock',stock_summary.out_of_stock)] %}
+  <div class="card kpi"><div class="label">{{label}}</div><div class="num">{{value}}</div></div>
+  {% endfor %}
 </div>
 <div class="card" id="inventory-records">
 
@@ -35,7 +35,7 @@
     <label>Find transactions<span class="record-filter-search-field">{{aoq_icon('search')}}<input type="search" name="t_q" value="{{transaction_filters.t_q}}" maxlength="160" aria-label="Search inventory transactions" placeholder="Document, item, office or user"></span></label>
     <label>Transaction type<select name="t_type"><option value="">All recorded types</option>{% if transaction_filters.t_type and transaction_filters.t_type not in transaction_types %}<option value="{{transaction_filters.t_type}}" selected>{{transaction_filters.t_type}} (no recorded transactions)</option>{% endif %}{% for value in transaction_types %}<option {{'selected' if transaction_filters.t_type==value}}>{{value}}</option>{% endfor %}</select></label>
     <label>Sort<select name="t_sort">{% for value,label in [('newest','Newest records'),('oldest','Oldest records'),('document','Document A–Z'),('quantity','Quantity, highest first')] %}<option value="{{value}}" {{'selected' if transaction_filters.t_sort==value}}>{{label}}</option>{% endfor %}</select></label>
-    <button class="btn" type="submit" data-auto-filter-submit>Apply filters</button><a class="btn record-filter-clear" href="{{transaction_url(t_q='',t_type='',t_sort='newest',t_page=1)}}" data-record-navigation>{{icon('refresh')}} Clear filters</a>
+    <div class="record-filter-actions"><button class="btn" type="submit">Apply filters</button><a class="btn record-filter-clear" href="{{transaction_url(t_q='',t_type='',t_sort='newest',t_page=1)}}" data-record-navigation>{{icon('refresh')}} Clear filters</a></div>
   </form>
   <p class="muted">{{transactions|length}} of {{transaction_total}} matching transactions · Page {{transaction_page}}</p>
   <div class="table-scroll"><table class="table compact-table"><tr><th>Date</th><th>Document</th><th>Type</th><th>Inventory Item</th><th>Quantity</th><th>Office / Custodian</th><th>User</th></tr>

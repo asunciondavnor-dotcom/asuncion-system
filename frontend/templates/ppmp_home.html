@@ -1,19 +1,21 @@
 {% extends 'base.html' %}
-{% from 'procurement_ui.html' import page_header, aoq_icon %}
+{% set desktop_design = 'main' %}
+{% from 'procurement_ui.html' import aoq_icon %}
 {% from 'ui.html' import icon, editor_fields %}
 {% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/procurement-workflow.css',v='ppmp-layout-1')}}">{% endblock %}
 {% block record_filters %}{% endblock %}
 {% block record_pagination %}{% endblock %}
 {% block content %}
 <div class="ppmp-workspace ppmp-overview">
-  {{page_header('PPMP Preparation','')}}
-  {% if not workflow_preview %}{% with ppmp_workspace=true %}{% include 'record_filters.html' %}{% endwith %}{% endif %}
   <div class="toolbar ppmp-workspace-heading">
     <div><h3>PPMP</h3><p class="muted">Choose a PPMP category or search the inventory workbook for source items.</p></div>
-    <a class="btn primary" href="{{url_for('ppmp_dataset')}}">{{icon('box')}} Open Inventory Item Source</a>
-    {% if catalog_ready %}<a class="btn" href="{{url_for('item_catalog')}}">Item Catalog</a>{% endif %}
-    {% if signed_archive_ready %}<a class="btn" href="{{url_for('signed_ppmp_archive')}}">Signed PPMP Archive</a>{% endif %}
+    <div class="actions">
+      <a class="btn primary" href="{{url_for('ppmp_dataset')}}">Open Inventory Item Source</a>
+      {% if catalog_ready %}<a class="btn" href="{{url_for('item_catalog')}}">Item Catalog</a>{% endif %}
+      {% if signed_archive_ready %}<a class="btn" href="{{url_for('signed_ppmp_archive')}}">Signed PPMP Archive</a>{% endif %}
+    </div>
   </div>
+  {% if not workflow_preview %}{% with ppmp_workspace=true %}{% include 'record_filters.html' %}{% endwith %}{% endif %}
   <div class="ppmp-category-cards">
     {% for category, description, glyph in [('DBM','Government warehouse items.','box'),('NON-DBM','Private supplier items outside DBM.','box'),('LIB','Budget items such as travel, meals, training and wages.','report')] %}
     <section class="card ppmp-category-card">

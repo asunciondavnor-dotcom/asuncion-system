@@ -10,8 +10,8 @@
     .print-table th,.print-table td{font-size:10px;padding:4px;vertical-align:middle;text-align:center}
     .print-table td:nth-child(1),.print-table td:nth-child(3){text-align:left}
   </style>
-<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"></head>
-<body class="landscape-document"><div class="print-controls no-print"><a class="btn" href="{{url_for('ppmp_home')}}">Back to records</a><div class="actions"><p>Print preview · A4 landscape</p><button class="btn blue" onclick="window.print()">Print document</button></div></div>
+<style>@page{size:A4 landscape;margin:10mm}.print-page{max-width:1400px}@media print{.print-page{max-width:none}}</style><link rel="stylesheet" href="{{url_for('static',filename='css/procurement-print.css')}}"><link rel="stylesheet" href="{{url_for('static',filename='css/desktop-design.css',v='reference-4')}}"></head>
+<body class="landscape-document desktop-print"><div class="print-controls no-print"><a class="btn" href="{{url_for('ppmp_home')}}">Back to records</a><div class="actions"><p>Print preview · A4 landscape</p><button class="btn blue" onclick="window.print()">Print document</button></div></div>
 <div class="content">
 
 

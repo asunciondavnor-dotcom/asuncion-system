@@ -821,28 +821,146 @@ body:has(.verification-dialog:modal) { overflow: hidden; }
   .verification-workspace .record-filter-bar label:first-of-type { grid-column: 1/-1; }
 }
 
-.supplier-directory {
+.procurement-directory {
   display: grid;
   gap: 16px;
 }
-.supplier-directory > .card { min-width: 0; }
-.supplier-directory h2 { margin: 0 0 16px; font-size: 1.25rem; }
-.supplier-directory-search { max-width: 640px; }
-.supplier-directory .table-scroll { margin-top: 16px; }
-.supplier-directory .table :is(th, td) { overflow-wrap: anywhere; vertical-align: top; }
-.supplier-directory time { white-space: nowrap; }
-#mainContent .supplier-directory-edit {
-  flex-direction: column;
-  align-items: stretch;
-  margin-top: 10px;
+.procurement-directory > .card { min-width: 0; }
+.procurement-directory h2 { margin: 0 0 16px; font-size: 1.25rem; }
+.directory-search { max-width: 640px; }
+.procurement-directory .table-scroll { margin-top: 16px; }
+.procurement-directory .directory-table { min-width: 0; table-layout: fixed; }
+.directory-table :is(th, td) { overflow-wrap: anywhere; vertical-align: top; }
+.directory-table th:last-child { width: 27%; }
+.item-catalog-table th:nth-child(2) { width: 17%; }
+.item-catalog-table :is(th, td):last-child {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
-#mainContent .supplier-directory-edit label { flex: auto; }
-.supplier-directory .supplier-directory-empty {
+.catalog-item-meta { display: block; margin-top: 2px; color: var(--muted); }
+.procurement-directory .directory-empty {
   margin: 16px 0 0;
   padding: 24px 16px;
   border: 1px dashed var(--line);
   border-radius: 8px;
-  background: #f6f8f7;
+  background: var(--bg);
   color: var(--muted);
   text-align: center;
 }
+@media(max-width:560px) {
+  #mainContent form.directory-search > label { flex-basis: 100%; }
+  .procurement-directory .directory-table :is(th, td) { padding-inline: 6px; font-size: .875rem; }
+  .directory-table th:last-child { width: 32%; }
+  .item-catalog-table th:nth-child(2) { width: 19%; }
+}
+
+.supplier-workspace {
+  display: grid;
+  gap: 22px;
+  --supplier-ink: #183328;
+  --supplier-muted: #4c6257;
+  --supplier-line: #d8e5dd;
+  --supplier-tint: #edf5ef;
+}
+.supplier-banner {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 25px 28px;
+  border-radius: 14px;
+  background: #123e30;
+  color: #fff;
+}
+.supplier-banner h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(1.55rem, 2vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.supplier-banner p { margin: 6px 0 0; color: #d5e9de; }
+.supplier-layout { display: grid; align-items: start; gap: 20px; }
+.supplier-layout-managed { grid-template-columns: minmax(0, 1fr) minmax(244px, 27%); }
+.supplier-layout > .card {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--supplier-line);
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #18332808;
+}
+.supplier-layout .supplier-register { padding: 0; }
+.supplier-register-tools,.supplier-layout .supplier-add { padding: 21px; }
+.supplier-section-heading,.supplier-add-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.supplier-section-heading { justify-content: space-between; }
+.supplier-section-heading h3,.supplier-add-heading h3 {
+  margin: 0;
+  color: var(--supplier-ink);
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+.supplier-section-heading > span { color: var(--supplier-muted); font-size: .875rem; }
+.supplier-add-heading .icon { flex: none; color: #196046; }
+#mainContent .supplier-register .directory-search { margin: 16px 0 0; }
+.supplier-register .table-scroll { border: 0; border-radius: 0 0 13px 13px; }
+.supplier-register .supplier-table { margin: 0; min-width: 100%; }
+.supplier-table :is(thead th,tbody td,tbody th[scope="row"]) {
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--supplier-line);
+  text-align: left;
+  vertical-align: middle;
+}
+.supplier-table :is(th,td):first-child { padding-left: 21px; }
+.supplier-table :is(th,td):last-child { padding-right: 21px; }
+.supplier-table thead th { background: var(--supplier-tint); color: var(--supplier-ink); }
+.supplier-table tbody th[scope="row"] {
+  position: static;
+  background: transparent;
+  color: var(--supplier-ink);
+  font-size: 1rem;
+}
+.supplier-table tbody tr:last-child > th { border-bottom: 0; }
+.supplier-table tbody tr:hover > :is(th[scope="row"],td) { background: #f4f9f5; }
+.supplier-table time { white-space: nowrap; color: var(--supplier-muted); }
+.supplier-name { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.supplier-table .supplier-contact { white-space: pre-wrap; overflow-wrap: anywhere; }
+.supplier-workspace .supplier-edit-button { gap: 6px; padding: 6px 9px; white-space: nowrap; }
+#mainContent .supplier-workspace .supplier-edit-button > .icon { width: 15px; height: 15px; }
+.supplier-fields { display: grid; gap: 14px; margin-top: 18px; }
+.supplier-fields label { display: grid; gap: 5px; min-width: 0; }
+#mainContent .supplier-fields input:not([type="hidden"]) { width: 100%; min-height: 42px; font-size: 1rem; }
+.supplier-edit-panel {
+  inset: 0;
+  width: min(460px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--supplier-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--supplier-ink);
+  box-shadow: 0 16px 48px #132e2640;
+}
+.supplier-edit-panel::backdrop { background: #102e2740; }
+.supplier-workspace .supplier-close { padding: 7px; }
+.supplier-empty {
+  padding: 35px 21px;
+  border-top: 1px solid var(--supplier-line);
+  text-align: center;
+  color: var(--supplier-muted);
+}
+.supplier-empty p { margin: 6px 0 0; }
+@media(max-width:1210px) {
+  .supplier-layout-managed { grid-template-columns: minmax(0, 1fr); }
+  .supplier-layout .supplier-add { max-width: 440px; }
+}
+
+.signed-scan-workspace .toolbar { gap: 16px; }
+.signed-scan-workspace .toolbar h2 { margin: 0; }
+.signed-scan-workspace .toolbar p { margin: 4px 0 0; color: var(--muted); }
+.signed-scan-workspace .signed-scan-form { max-width: 520px; margin-top: 16px; }
+.signed-scan-workspace .signed-scan-form > .btn { justify-self: start; }
+.signed-scan-workspace .signed-scan-form input[type="checkbox"] { margin-inline-end: 6px; }

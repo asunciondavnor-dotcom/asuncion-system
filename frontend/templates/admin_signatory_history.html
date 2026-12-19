@@ -1,5 +1,19 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'extended' %}
 {% block content %}
 <div class="toolbar"><div><h2>Signatory Configuration History</h2><p class="muted">Private Administrator view · latest 100 events</p></div><a class="btn" href="{{ url_for('signatories.index') }}">Authorized Signatories</a></div>
-{% for event in rows %}<div class="card"><h3>{{ event.action }}</h3><p>{{ event.created_at }} · Administrator account ID {{ event.actor_id }} · Reference {{ event.reference }}</p><pre>{{ event.detail }}</pre></div>{% else %}<p>No signatory configuration changes have been recorded.</p>{% endfor %}
+<section class="card">
+  <div class="table-scroll">
+    <table class="table">
+      <thead><tr><th scope="col">Date</th><th scope="col">Field / Change</th><th scope="col">Administrator</th></tr></thead>
+      <tbody>
+        {% for event in rows %}
+        <tr><td>{{event.created_at}}</td><td><details><summary>{{event.action}} · {{event.reference}}</summary><pre>{{event.detail}}</pre></details></td><td>Account ID {{event.actor_id}}</td></tr>
+        {% else %}
+        <tr><td colspan="3">No signatory configuration changes have been recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

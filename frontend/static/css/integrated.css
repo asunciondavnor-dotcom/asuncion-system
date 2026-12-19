@@ -535,3 +535,8 @@ body.recovery-page {
   .iar-source-form .btn { justify-self: start; }
   .iar-heading,.iar-content { padding: 11px; }
 }
+
+#mainContent :is(a, button, summary, .table-scroll):focus-visible {
+  outline: 2px solid #167044;
+  outline-offset: 2px;
+}

@@ -111,7 +111,10 @@ body.approved-dashboard .topbar { min-height: 60px; padding: 4px 18px; gap: 18px
 .dash-monthly-stats dt { font-size: .68rem; }
 .dash-monthly-stats dd { margin: 0; font-weight: 700; font-size: .81rem; color: #145439; }
 .dash-monthly-legend { display: flex; flex-wrap: wrap; gap: 2px 9px; font-size: .73rem; }
-.dash-monthly-legend span { display: flex; align-items: center; gap: 3px; }
+.dash-monthly-breakdown { margin-top: 8px; font-size: .8rem; }
+.dash-monthly-breakdown summary { cursor: pointer; }
+.dash-monthly-breakdown .dash-monthly-legend { list-style: none; padding: 6px 0 0; }
+.dash-monthly-legend li { display: flex; align-items: center; gap: 5px; }
 .reviews-panel { background: #faf8ff; border-color: #e9e0f6; }
 .reviews-panel .dash-heading .icon { color: #7450b6; }
 .dash-review-grid { display: grid; grid-template-columns: minmax(0, min(350px, 29%)) minmax(0, 1fr); gap: 12px; align-items: start; }

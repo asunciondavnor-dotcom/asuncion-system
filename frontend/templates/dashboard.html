@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'main' %}
 {% from 'procurement_ui.html' import aoq_icon %}
 {% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/dashboard.css',v='overview-7')}}">{% endblock %}
 {% block page_heading %}
@@ -21,7 +22,7 @@
 {% macro donut(name, title, compact=false) %}
 <div class="dash-donut-layout{% if compact %} compact{% endif %}"><div class="dash-donut" id="{{name}}-chart" role="img" aria-label="{{title}}"><div class="donut-center"><strong id="{{name}}-total">0</strong><span>Total</span></div></div><ul class="dash-legend" id="{{name}}-legend" aria-label="{{title}} values"></ul></div>
 {% endmacro %}
-{% macro review_button(row) %}<a class="btn small review-record-button" href="{{url_for(row.endpoint,id=row.id)}}" aria-label="Review {{row.no or row.module}}">{{aoq_icon('eye')}} Review</a>{% endmacro %}
+{% macro review_button(row) %}<a class="btn small review-record-button" href="{{url_for(row.endpoint,id=row.id)}}" aria-label="Review {{row.no or row.module}}">Review</a>{% endmacro %}
 <div class="dash-layout">
 {% if workflow_unavailable %}<div class="notice" role="status">The revised procurement workspace is currently unavailable. Existing dashboard records remain visible; no procurement operation was enabled.</div>{% endif %}
 <div class="dash-kpis">
@@ -39,10 +40,34 @@
 </div>
 <div class="dash-pair">
 <section class="dash-panel inventory-panel">{{heading('Inventory Summary','box','inventory','View Inventory')}}<div class="dash-stock-kpis">{% for label,count,glyph,tone in [('Total Items',d.inventory.total,'dashboard','blue'),('In Stock',d.inventory.stock[0].count,'circle-check','green'),('Low Stock',d.inventory.stock[1].count,'warning','amber'),('Out of Stock',d.inventory.stock[2].count,'circle-close','red')] %}<div class="dash-stock-kpi {{tone}}"><span>{{dash_icon(glyph)}}</span><div><small>{{label}}</small><b>{{'{:,}'.format(count)}}</b></div></div>{% endfor %}</div><div class="dash-inventory-charts"><div><h4>Items by Category</h4>{{donut('category','Inventory records by category',true)}}</div><div><h4>Inventory records added · {{d.year}}</h4><div id="inventory-trend" class="dash-trend-chart"></div></div></div></section>
-<section class="dash-panel nlp-panel">{{heading('NLP Verification Summary','check','nlp')}}<div id="nlp-chart" class="dash-bar-chart" role="img" aria-label="Stored NLP verification outcomes"></div>{% if d.ungrouped_nlp %}<p class="dash-footnote">{{d.ungrouped_nlp}} result(s) without a recognized outcome excluded.</p>{% endif %}</section>
+<section class="dash-panel nlp-panel">
+  {{heading('NLP Verification Summary','check','nlp')}}
+  <div class="dash-stock-kpis">
+    {% for outcome in d.nlp %}
+    {% set tone,glyph = ('green','circle-check') if outcome.label == 'Acceptable' else ('red','circle-close') if outcome.label == 'Reject' else ('amber','warning') %}
+    <div class="dash-stock-kpi {{tone}}"><span>{{dash_icon(glyph)}}</span><div><small>{{outcome.label}}</small><b>{{'{:,}'.format(outcome.count)}}</b></div></div>
+    {% endfor %}
+  </div>
+  <div id="nlp-chart" class="dash-bar-chart" role="img" aria-label="Stored NLP verification outcomes"></div>
+  {% if d.ungrouped_nlp %}<p class="dash-footnote">{{d.ungrouped_nlp}} result(s) without a recognized outcome excluded.</p>{% endif %}
+</section>
 </div>
 <div class="dash-pair dash-activity-grid">
-<section class="dash-panel monthly-panel">{{heading('Monthly Procurement Activity','report','reports')}}<div class="dash-monthly-body"><dl class="dash-monthly-stats" aria-label="Monthly procurement totals"><div><dt>Documents this year</dt><dd id="monthly-total">{{d.monthly_summary.total}}</dd></div><div><dt>Peak month</dt><dd id="monthly-peak">{{d.monthly_summary.peak_month or '—'}}{% if d.monthly_summary.peak %} · {{d.monthly_summary.peak}}{% endif %}</dd></div></dl><div><div id="monthly-legend" class="dash-monthly-legend"></div><div id="monthly-chart" class="dash-monthly-chart" role="img" aria-label="Monthly document creation counts"></div></div></div><p class="dash-footnote">{{d.year}} · Dashed line: total documents created. Invalid/future dates excluded{% if d.invalid_dates %}: {{d.invalid_dates}}{% endif %}.</p></section>
+<section class="dash-panel monthly-panel">
+  {{heading('Monthly Procurement Activity','report','reports')}}
+  <div class="dash-monthly-body">
+    <dl class="dash-monthly-stats" aria-label="Monthly procurement totals">
+      <div><dt>Documents this year</dt><dd id="monthly-total">{{d.monthly_summary.total}}</dd></div>
+      <div><dt>Peak month</dt><dd id="monthly-peak">{{d.monthly_summary.peak_month or '—'}}{% if d.monthly_summary.peak %} · {{d.monthly_summary.peak}}{% endif %}</dd></div>
+    </dl>
+    <div id="monthly-chart" class="dash-monthly-chart" role="img" aria-label="Monthly document creation counts"></div>
+  </div>
+  <p class="dash-footnote">{{d.year}} · Total documents created. Invalid/future dates excluded{% if d.invalid_dates %}: {{d.invalid_dates}}{% endif %}.</p>
+  <details id="monthly-breakdown" class="dash-monthly-breakdown">
+    <summary>Breakdown by module</summary>
+    <ul id="monthly-legend" class="dash-monthly-legend" aria-label="Year-to-date document totals by module"></ul>
+  </details>
+</section>
 <section class="dash-panel recent-panel">{{heading('Recent Activity','document','audit','View All')}}<div class="dash-table-scroll"><table class="dash-table dash-recent"><thead><tr><th>Date &amp; Time</th><th>User</th><th>Module</th><th>Activity</th></tr></thead><tbody>{% for r in d.recent %}<tr><td>{{r.date}}</td><td>{{r.user or '—'}}</td><td><span class="dash-badge">{{r.module or '—'}}</span></td><td title="{{r.action or ''}}">{{r.action or '—'}}</td></tr>{% else %}<tr><td colspan="4" class="dash-empty">No activity with a valid timestamp.</td></tr>{% endfor %}</tbody></table></div></section>
 </div>
 <section class="dash-panel reviews-panel" id="pending-reviews"><div class="dash-heading"><h3>{{dash_icon('clock')}}Pending Reviews</h3>{% if d.review_rows|length > 5 %}<button type="button" id="show-all-reviews" aria-expanded="false" aria-controls="more-reviews">View all {{d.review_rows|length}}</button>{% endif %}</div><div class="dash-review-grid">{{donut('pending','Pending reviews by module',true)}}<div><div class="dash-table-scroll"><table class="dash-table"><thead><tr><th>Ref No.</th><th>Module</th><th>Office / Supplier</th><th>Amount</th><th>Date Created</th><th>Age (days)</th><th>Action</th></tr></thead><tbody>
@@ -52,4 +77,4 @@
 </div>
 <script type="application/json" id="dashboard-data">{{d|tojson}}</script>
 {% endblock %}
-{% block scripts %}<script defer src="{{url_for('static',filename='js/dashboard.js',v='overview-7')}}"></script>{% endblock %}
+{% block scripts %}<script defer src="{{url_for('static',filename='js/dashboard.js',v='reference-4')}}"></script>{% endblock %}

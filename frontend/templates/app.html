@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'main' %}
 {% from 'procurement_ui.html' import page_header, aoq_icon %}
 {% from 'ui.html' import icon %}
 {% block head_extra %}<link rel="stylesheet" href="{{url_for('static',filename='css/procurement-workflow.css',v='app-layout-1')}}">{% endblock %}

@@ -29,10 +29,12 @@
   const sidebar = $('sideNav'), toggle = $('navToggle'), edge = $('navEdge');
 
   // Local date/time display. No network request is used.
+  const desktopHeader = window.matchMedia('(min-width: 1024px)');
   function updateHeaderClock() {
     const now = new Date();
     const dateEl = $('header-date'), timeEl = $('header-time');
-    if (dateEl) dateEl.textContent = now.toLocaleDateString('en-US', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    const dateStyle = document.body.classList.contains('desktop-main') && desktopHeader.matches ? 'short' : 'long';
+    if (dateEl) dateEl.textContent = now.toLocaleDateString('en-US', {weekday:dateStyle, year:'numeric', month:dateStyle, day:'numeric'});
     if (timeEl) timeEl.textContent = now.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', second:'2-digit', hour12:true});
   }
   updateHeaderClock();
@@ -145,12 +147,15 @@
     }
     const wrap = table.parentElement; wrap.tabIndex = 0;
     wrap.setAttribute('role','region');
-    wrap.setAttribute('aria-label', (table.closest('.card')?.querySelector('h3')?.textContent || 'Records') + ' table, scroll for more columns');
-    table.querySelectorAll('th').forEach(th => th.setAttribute('scope','col'));
+    if (!wrap.hasAttribute('aria-label') && !wrap.hasAttribute('aria-labelledby')) {
+      const heading = table.closest('.card')?.querySelector('h2,h3')?.textContent.trim() || 'Records';
+      wrap.setAttribute('aria-label', heading + ' table');
+    }
     // Older templates place header rows directly in tbody; move the all-th row to thead.
     if (!table.tHead && table.rows[0] && Array.from(table.rows[0].cells).every(c => c.tagName === 'TH')) {
       const row = table.rows[0]; table.createTHead().append(row);
     }
+    table.tHead?.querySelectorAll('th:not([scope])').forEach(th => th.setAttribute('scope','col'));
   });
 
   // Accessible labels for the original form controls, without changing payloads.

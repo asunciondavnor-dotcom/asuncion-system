@@ -23,6 +23,22 @@
 <div class="procurement-workspace-hero"><div class="procurement-workspace-title"><span class="procurement-workspace-mark">{{icon(glyph)}}</span><div><h2>{{title}}</h2><p>{{description}}</p></div></div></div>
 {%- endmacro %}
 
+{% macro directory_search(endpoint, label, search) -%}
+<form method="get" action="{{url_for(endpoint)}}" class="record-filter-controls directory-search">
+  <input type="hidden" name="_nav" value="{{navigation_token()}}">
+  <label>{{label}}
+    <span class="record-filter-search-field">
+      {{aoq_icon('search')}}
+      <input name="q" type="search" maxlength="200" value="{{search}}">
+    </span>
+  </label>
+  <div class="record-filter-actions">
+    <button class="btn primary" type="submit">Search</button>
+    {% if search %}<a class="btn record-filter-clear" href="{{url_for(endpoint)}}">Clear search</a>{% endif %}
+  </div>
+</form>
+{%- endmacro %}
+
 {% macro display_value(value) -%}
 {% set value = review_public_value(value) %}
 {% if value is mapping %}

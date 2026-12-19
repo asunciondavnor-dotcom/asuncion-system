@@ -1,19 +1,33 @@
 {% extends 'base.html' %}
+{% set desktop_design = 'main' %}
+{% from 'procurement_ui.html' import aoq_icon, directory_search with context %}
+{% block head_extra %}<link rel="stylesheet" href="{{url_for('static', filename='css/procurement-workflow.css', v='directory-layout-2')}}">{% endblock %}
 {% block record_filters %}{% endblock %}
 {% block record_pagination %}{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Item Catalog</h2>
-  <form method="get" class="actions">
-    <input type="hidden" name="_nav" value="{{navigation_token()}}">
-    <label>Item name <input name="q" type="search" maxlength="200" value="{{search}}"></label>
-    <button class="btn" type="submit">Search</button>
-  </form>
-  <div class="table-scroll"><table class="table">
-    <thead><tr><th>Item code</th><th>Item name</th><th>Description</th><th>Unit</th><th>Reference unit cost</th></tr></thead>
-    <tbody>{% for item in items %}
-      <tr><th scope="row">CAT-{{item.id}}</th><td>{{item.item_name}}</td><td>{{item.description}}</td><td>{{item.unit}}</td><td>{{item.reference_unit_cost|money if item.reference_unit_cost is not none else 'Not recorded'}}</td></tr>
-    {% else %}<tr><td colspan="5">No catalog items found.</td></tr>{% endfor %}</tbody>
-  </table></div>
-</section>
+<div class="procurement-directory">
+  <section class="card" aria-labelledby="catalog-items-heading">
+    <header class="toolbar">
+      <h2 id="catalog-items-heading">Catalog items</h2>
+      <a class="btn" href="{{url_for('ppmp_home')}}">{{aoq_icon('previous')}} Back to PPMP</a>
+    </header>
+    {{directory_search('item_catalog', 'Item name', search)}}
+    {% if items %}
+    <div class="table-scroll" role="region" aria-labelledby="catalog-items-heading" tabindex="0"><table class="table directory-table item-catalog-table">
+      <thead><tr><th scope="col">Item</th><th scope="col">Unit</th><th scope="col">Reference unit cost</th></tr></thead>
+      <tbody>{% for item in items %}
+        <tr>
+          <td><strong>{{item.item_name}}</strong><small class="catalog-item-meta">CAT-{{item.id}}</small>
+            {% if item.description %}<span class="catalog-item-meta">{{item.description}}</span>{% endif %}
+          </td>
+          <td>{{item.unit}}</td>
+          <td>{{item.reference_unit_cost|money if item.reference_unit_cost is not none else 'Not recorded'}}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    <p class="empty-state directory-empty" role="status">{{'No items match your search.' if search else 'No items have been added to the catalog yet.'}}</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
