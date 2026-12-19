@@ -615,8 +615,7 @@
   .desktop-design #mainContent .dash-table th { overflow-wrap: normal; }
   .desktop-main #mainContent .dash-table .dash-amount,
   .desktop-main #mainContent .dash-table .dash-badge,
-  .desktop-main #mainContent .dash-table td:nth-child(5),
-  .desktop-main #mainContent .dash-recent td:first-child {
+  .desktop-main #mainContent .dash-table td:nth-child(5) {
     white-space: nowrap;
     font: 500 13px var(--desktop-mono);
   }
@@ -636,7 +635,11 @@
   .desktop-main #mainContent .dash-recent th:nth-child(1) { width: 28%; }
   .desktop-main #mainContent .dash-recent th:nth-child(2) { width: 21%; }
   .desktop-main #mainContent .dash-recent th:nth-child(3) { width: 19%; }
-  .desktop-main #mainContent .dash-recent td:nth-child(2) { overflow-wrap: normal; }
+  .desktop-main #mainContent .dash-recent td:first-child { font: 500 13px var(--desktop-mono); }
+  .desktop-main #mainContent .dash-recent :is(td, .dash-badge) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .desktop-design #mainContent .dash-table .review-record-button { white-space: nowrap; }
   .desktop-design #mainContent .dash-review-grid { grid-template-columns: min(270px, 30%) minmax(0, 1fr); }
   .desktop-design #mainContent .reviews-panel .dash-review-grid { gap: 24px; align-items: start; }
