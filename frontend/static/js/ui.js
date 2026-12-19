@@ -116,54 +116,10 @@
     });
     sidebar.inert = false;
     const sub = $('ppmpSub'), parent = $('ppmpToggle');
-    if (parent && sub) {
-      const nav = sidebar.querySelector('nav');
-      const desktopPopover = () => desktopHeader.matches && typeof sub.showPopover === 'function';
-
-      function positionPpmpMenu() {
-        if (!desktopPopover() || !sub.matches(':popover-open')) return;
-        const trigger = parent.getBoundingClientRect();
-        const viewport = nav.getBoundingClientRect();
-        if (trigger.bottom <= viewport.top || trigger.top >= viewport.bottom) {
-          sub.hidePopover();
-          return;
-        }
-        const top = Math.max(8, Math.min(trigger.top, window.innerHeight - sub.offsetHeight - 8));
-        sub.style.setProperty('--ppmp-menu-top', `${top}px`);
-        sub.style.setProperty('--ppmp-menu-left', `${sidebar.getBoundingClientRect().right + 8}px`);
-      }
-
-      function setPpmpLayout() {
-        if (desktopPopover()) {
-          sub.setAttribute('popover', 'auto');
-          sub.hidden = false;
-          parent.setAttribute('popovertarget', sub.id);
-          parent.setAttribute('aria-expanded', 'false');
-        } else {
-          if (sub.hasAttribute('popover') && sub.matches(':popover-open')) sub.hidePopover();
-          sub.removeAttribute('popover');
-          parent.removeAttribute('popovertarget');
-          const expanded = parent.classList.contains('active-parent');
-          parent.setAttribute('aria-expanded', String(expanded));
-          sub.hidden = !expanded;
-        }
-      }
-
-      parent.addEventListener('click', () => {
-        if (desktopPopover()) return;
-        sub.hidden = !sub.hidden;
-        parent.setAttribute('aria-expanded', String(!sub.hidden));
-      });
-      sub.addEventListener('toggle', () => {
-        if (!desktopPopover()) return;
-        parent.setAttribute('aria-expanded', String(sub.matches(':popover-open')));
-        positionPpmpMenu();
-      });
-      desktopHeader.addEventListener('change', setPpmpLayout);
-      nav.addEventListener('scroll', positionPpmpMenu, {passive:true});
-      window.addEventListener('resize', positionPpmpMenu);
-      setPpmpLayout();
-    }
+    parent?.addEventListener('click', () => {
+      const expanded = parent.getAttribute('aria-expanded') !== 'true';
+      parent.setAttribute('aria-expanded', String(expanded)); sub.hidden = !expanded;
+    });
   }
   const logout = $('logoutModal');
   if (logout) {

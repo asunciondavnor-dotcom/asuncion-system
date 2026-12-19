@@ -94,21 +94,6 @@
 
   .reference-shell .sidebar > .nav > :is(a, .nav-parent, .nav-title, .sub) { flex-shrink: 0; }
 
-  .reference-shell .sidebar .sub[popover] {
-    position: fixed;
-    inset: var(--ppmp-menu-top, 8px) auto auto var(--ppmp-menu-left, 268px);
-    width: 236px;
-    max-height: calc(100dvh - 16px);
-    margin: 0;
-    padding: 8px;
-    overflow-y: auto;
-    border: 1px solid #ffffff38;
-    border-radius: 9px;
-    background: var(--desktop-nav-surface, #154734);
-    color: var(--desktop-nav-text, #fff);
-    box-shadow: 0 8px 24px #091c1552;
-  }
-
   body.reference-shell.desktop-design .sidebar {
     width: var(--desktop-nav-width);
     padding: 0;
